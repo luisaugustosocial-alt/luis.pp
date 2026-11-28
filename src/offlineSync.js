@@ -82,9 +82,9 @@ async function patchCache(url, method, payload) {
     } else if (rows && typeof rows === "object") {
       if (method === "POST") {
         const item = Array.isArray(payload) ? payload[0] : payload;
-        if (item && rowMatches(rows, url.searchParams)) rows = { ...rows, ...item };
-      } else if (method === "PATCH" && rowMatches(rows, url.searchParams)) rows = { ...rows, ...(payload || {}) };
-      else if (method === "DELETE" && rowMatches(rows, url.searchParams)) rows = null;
+        if (item && rowMatches(item, u.searchParams)) rows = { ...rows, ...item };
+      } else if (method === "PATCH" && rowMatches(rows, url.searchParams) && rowMatches(rows, u.searchParams)) rows = { ...rows, ...(payload || {}) };
+      else if (method === "DELETE" && rowMatches(rows, url.searchParams) && rowMatches(rows, u.searchParams)) rows = null;
       entry.body = JSON.stringify(rows);
     }
     await put("responses", entry);
