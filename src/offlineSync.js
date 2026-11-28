@@ -91,13 +91,11 @@ async function patchCache(url, method, payload) {
   }
 }
 function localRow(url, input) {
-  const now = new Date().toISOString(), row = { ...(input || {}) };
-  if (!row.id && table(url) !== "subjects") row.id = crypto.randomUUID();
-  if (!row.created_at) row.created_at = now;
-  const t = table(url);
+  const now = new Date().toISOString(), row = { ...(input || {}) }, t = table(url);
+  if (!row.id && t !== "subjects") row.id = crypto.randomUUID();
+  if (!row.created_at && t !== "subjects") row.created_at = now;
   if (t === "academic_planner") { if (row.completed == null) row.completed = false; row.notification_config ||= { enabled: false }; }
   if (t === "academic_notices") { if (row.pinned == null) row.pinned = false; row.updated_at ||= now; row.notification_config ||= { enabled: false }; }
-  if (t === "subjects") { row.grade_data ||= { columns: [] }; row.attendance_data ||= { records: [] }; row.attendance_config ||= {}; }
   return row;
 }
 async function queueWrite(req, url) {
