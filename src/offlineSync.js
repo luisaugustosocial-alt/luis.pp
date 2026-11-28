@@ -66,19 +66,27 @@ async function patchCache(url, method, payload) {
     if (!u.pathname.endsWith("/rest/v1/" + t)) continue;
     let rows;
     try { rows = JSON.parse(entry.body); } catch { continue; }
-    if (!Array.isArray(rows)) continue;
-    if (method === "POST") {
-      for (const item of (Array.isArray(payload) ? payload : [payload])) {
-        if (!item) continue;
-        const conflict = url.searchParams.get("on_conflict");
-        const keys = conflict ? conflict.split(",") : ["id"];
-        const idx = rows.findIndex(r => keys.every(k => item[k] != null && String(r[k]) === String(item[k])));
-        if (idx >= 0) rows[idx] = { ...rows[idx], ...item };
-        else if (rowMatches(item, u.searchParams)) rows.push(item);
-      }
-    } else if (method === "PATCH") rows = rows.map(r => rowMatches(r, url.searchParams) ? { ...r, ...(payload || {}) } : r);
-    else if (method === "DELETE") rows = rows.filter(r => !rowMatches(r, url.searchParams));
-    entry.body = JSON.stringify(rows);
+    if (Array.isArray(rows)) {
+      if (method === "POST") {
+        for (const item of (Array.isArray(payload) ? payload : [payload])) {
+          if (!item) continue;
+          const conflict = url.searchParams.get("on_conflict");
+          const keys = conflict ? conflict.split(",") : ["id"];
+          const idx = rows.findIndex(r => keys.every(k => item[k] != null && String(r[k]) === String(item[k])));
+          if (idx >= 0) rows[idx] = { ...rows[idx], ...item };
+          else if (rowMatches(item, u.searchParams)) rows.push(item);
+        }
+      } else if (method === "PATCH") rows = rows.map(r => rowMatches(r, url.searchParams) ? { ...r, ...(payload || {}) } : r);
+      else if (method === "DELETE") rows = rows.filter(r => !rowMatches(r, url.searchParams));
+      entry.body = JSON.stringify(rows);
+    } else if (rows && typeof rows === "object") {
+      if (method === "POST") {
+        const item = Array.isArray(payload) ? payload[0] : payload;
+        if (item && rowMatches(rows, url.searchParams)) rows = { ...rows, ...item };
+      } else if (method === "PATCH" && rowMatches(rows, url.searchParams)) rows = { ...rows, ...(payload || {}) };
+      else if (method === "DELETE" && rowMatches(rows, url.searchParams)) rows = null;
+      entry.body = JSON.stringify(rows);
+    }
     await put("responses", entry);
   }
 }
