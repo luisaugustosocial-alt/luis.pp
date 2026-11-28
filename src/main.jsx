@@ -125,10 +125,9 @@ function App() {
     try {
       const registration = await navigator.serviceWorker?.getRegistration();
       const subscription = await registration?.pushManager?.getSubscription();
-      const endpoint = subscription?.endpoint;
       if (subscription) await subscription.unsubscribe();
-      if (endpoint && supabase) {
-        const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+      if (supabase && session?.user?.id) {
+        const { error } = await supabase.from("push_subscriptions").delete().eq("user_id", session.user.id);
         if (error) throw error;
       }
       setPushStatus("off"); setNotice("Notificações desativadas neste dispositivo.");
