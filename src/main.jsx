@@ -242,6 +242,10 @@ function App() {
         supabase.from("semesters").select("id,name").order("name")
       ]);
       if (cancelled) return;
+      if (navigator.onLine && !subjectResult.error) {
+        const availableSubjects=(subjectResult.data||[]).filter(row=>!row.name.startsWith("__deleted__:"));
+        await Promise.all(availableSubjects.map(row=>supabase.from("subjects").select("grade_data,attendance_data").eq("name",row.name).eq("semester",activeSemester).eq("user_id",WORKSPACE_OWNER_ID).maybeSingle()));
+      }
       if (subjectResult.error) setError("Não consegui carregar as matérias: " + subjectResult.error.message);
       else { const rows=subjectResult.data || []; const removed=new Set(rows.filter(row=>row.name.startsWith("__deleted__:")).map(row=>row.name.slice("__deleted__:".length))); setSubjects([...new Set([...(activeSemester === "2026.1" ? starter.filter(name=>!removed.has(name)) : []), ...rows.filter(row=>!row.name.startsWith("__deleted__:")).map(row=>row.name)])]); }
       if (docResult.error) setError("Não consegui carregar os arquivos: " + docResult.error.message);
@@ -632,7 +636,7 @@ function App() {
     const forceDownload=adobeProjectTypes.includes(ext);
     if(!navigator.onLine){
       const blob=await getOfflineFile(doc.path);
-      if(blob){openOfflineBlob(blob,doc.name,forceDownload);return;}
+      if(blob){openOfflineBlob(blob,doc.name,forceDownload||officeTypes.includes(ext));return;}
       setError("Este arquivo ainda não foi guardado neste dispositivo. Conecte-se e abra ou baixe o arquivo uma vez para disponibilizá-lo offline.");return;
     }
     const {data,error}=await supabase.storage.from("academic-files").createSignedUrl(doc.path,3600,{download:forceDownload?(doc.name||true):false});
