@@ -186,7 +186,25 @@ export async function syncOfflineQueue() {
       if (token) headers.set("Authorization", "Bearer " + token);
       else headers.delete("Authorization");
       const res = await nativeFetch(item.url, { method: item.method, headers, body: ["GET", "HEAD"].includes(item.method) ? undefined : item.body });
-      if (!res.ok) {
+      let alreadyApplied = item.kind === "upload" && res.status === 409 || item.kind === "delete-file" && res.status === 404;
+      if (!res.ok && !alreadyApplied && item.kind === "rest" && item.method === "POST" && res.status === 409) {
+        try {
+          const payload = JSON.parse(new TextDecoder().decode(item.body));
+          const first = Array.isArray(payload) ? payload[0] : payload;
+          if (first?.id) {
+            const checkUrl = new URL(item.url);
+            const tableName = (checkUrl.pathname.split("/rest/v1/")[1] || "").split("/")[0];
+            checkUrl.pathname = checkUrl.pathname.split("/rest/v1/")[0] + "/rest/v1/" + tableName;
+            checkUrl.search = "";
+            checkUrl.searchParams.set("id", "eq." + first.id);
+            checkUrl.searchParams.set("select", "id");
+            const check = await nativeFetch(checkUrl.href, { headers });
+            const found = check.ok ? await check.json() : [];
+            alreadyApplied = Array.isArray(found) && found.length > 0;
+          }
+        } catch {}
+      }
+      if (!res.ok && !alreadyApplied) {
         window.dispatchEvent(new CustomEvent("offline-sync-error", { detail: { message: "Uma alteração continua pendente neste dispositivo (HTTP " + res.status + ")." } }));
         break;
       }
