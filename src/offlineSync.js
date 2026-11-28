@@ -30,6 +30,7 @@ const del = (s, k) => action(s, "readwrite", x => x.delete(k));
 const nativeFetch = window.fetch.bind(window);
 let syncing = false;
 let tokenProvider = async () => null;
+export function setOfflineTokenProvider(fn) { tokenProvider = fn || tokenProvider; }
 const rest = u => u.pathname.startsWith("/rest/v1/") && !u.pathname.includes("/rpc/");
 const table = u => (u.pathname.split("/rest/v1/")[1] || "").split("/")[0];
 const response = (body, status = 200) => new Response(body == null ? null : typeof body === "string" ? body : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -83,7 +84,7 @@ async function patchCache(url, method, payload) {
 }
 function localRow(url, input) {
   const now = new Date().toISOString(), row = { ...(input || {}) };
-  if (!row.id) row.id = crypto.randomUUID();
+  if (!row.id && table !== "subjects") row.id = crypto.randomUUID();
   if (!row.created_at) row.created_at = now;
   const t = table(url);
   if (t === "academic_planner") { if (row.completed == null) row.completed = false; row.notification_config ||= { enabled: false }; }
@@ -94,7 +95,7 @@ function localRow(url, input) {
 async function queueWrite(req, url) {
   const storageUpload = url.pathname.startsWith("/storage/v1/object/") && req.method === "POST" && !url.pathname.includes("/sign/");
   const storageDelete = url.pathname.startsWith("/storage/v1/object/") && req.method === "DELETE";
-  let body = ["DELETE"].includes(req.method) ? null : await req.clone().arrayBuffer().catch(() => null);
+  let body = req.method === "DELETE" && !storageDelete ? null : await req.clone().arrayBuffer().catch(() => null);
   let payload = null;
   if (rest(url) && body) {
     try { payload = JSON.parse(new TextDecoder().decode(body)); } catch {}
@@ -142,8 +143,10 @@ export async function offlineFetch(input, init, getToken) {
       let payload = null;
       try { payload = req.method === "DELETE" ? null : JSON.parse(await req.clone().text()); } catch {}
       if (req.method === "POST") {
-        if (Array.isArray(payload)) payload = payload.map(x => ({ ...x, id: x.id || crypto.randomUUID() }));
-        else if (payload) payload = { ...payload, id: payload.id || crypto.randomUUID() };
+        const returned = await res.clone().json().catch(() => null);
+        if (returned && (Array.isArray(returned) ? returned.length : true)) payload = returned;
+        else if (Array.isArray(payload)) payload = payload.map(x => ({ ...x, ...(table(url) === "subjects" ? {} : { id: x.id || crypto.randomUUID() }) }));
+        else if (payload && table(url) !== "subjects") payload = { ...payload, id: payload.id || crypto.randomUUID() };
       }
       await patchCache(url, req.method, payload);
     }
@@ -176,7 +179,7 @@ export async function syncOfflineQueue() {
       const token = await tokenProvider().catch(() => null);
       if (token) headers.set("Authorization", "Bearer " + token);
       else headers.delete("Authorization");
-      const res = await nativeFetch(item.url, { method: item.method, headers, body: ["GET", "HEAD", "DELETE"].includes(item.method) ? undefined : item.body });
+      const res = await nativeFetch(item.url, { method: item.method, headers, body: ["GET", "HEAD"].includes(item.method) ? undefined : item.body });
       if (!res.ok) {
         window.dispatchEvent(new CustomEvent("offline-sync-error", { detail: { message: "Uma alteração continua pendente neste dispositivo (HTTP " + res.status + ")." } }));
         break;
