@@ -84,7 +84,7 @@ async function patchCache(url, method, payload) {
 }
 function localRow(url, input) {
   const now = new Date().toISOString(), row = { ...(input || {}) };
-  if (!row.id && table !== "subjects") row.id = crypto.randomUUID();
+  if (!row.id && table(url) !== "subjects") row.id = crypto.randomUUID();
   if (!row.created_at) row.created_at = now;
   const t = table(url);
   if (t === "academic_planner") { if (row.completed == null) row.completed = false; row.notification_config ||= { enabled: false }; }
