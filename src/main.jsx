@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
-import { offlineFetch, startOfflineSync, getOfflineStatus, getOfflineFile, saveOfflineFile } from "./offlineSync";
+import { offlineFetch, startOfflineSync, getOfflineStatus, getOfflineFile, saveOfflineFile, setOfflineTokenProvider } from "./offlineSync";
 import { BookOpen, Search, Plus, Upload, FileText, Presentation, Image as ImageIcon, Download, Trash2, LogOut, LockKeyhole, FolderOpen, Clock3, X, ExternalLink, Layers3, CalendarDays, Check, Pencil, GraduationCap, ChevronRight, ChevronLeft, CalendarCheck, ListTodo, Circle, CheckCircle2, StickyNote, Settings, Archive, Bell, BellOff, RefreshCw } from "lucide-react";
 import "./styles.css";
 import PlannerDetails from "./PlannerDetails";
@@ -94,6 +94,7 @@ function App() {
   const [installPrompt,setInstallPrompt]=useState(null);
   const [isInstalled,setIsInstalled]=useState(()=>window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true);
   useEffect(()=>{
+    setOfflineTokenProvider(async()=>{const {data}=await supabase?.auth.getSession();return data?.session?.access_token||null;});
     startOfflineSync();
     getOfflineStatus().then(setSyncStatus).catch(()=>{});
     const onState=e=>setSyncStatus(e.detail||{online:navigator.onLine,pending:0,pendingFiles:0,syncing:false});
