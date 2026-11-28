@@ -874,3 +874,9 @@ body,.app,.content{overscroll-behavior-y:contain}
  .attendance-expand-button{min-height:55px;font-size:13px}
 }
 @media(max-width:390px){.settings-archive-actions{grid-template-columns:1fr}}
+
+.topbar-settings-button{display:none}
+@media(max-width:700px){
+ .sidebar .settings-nav{display:none!important}
+ .topbar-settings-button{display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid var(--line);border-radius:13px;background:#fff;color:#1746B8;box-shadow:0 3px 0 var(--line)}
+}
