@@ -882,3 +882,5 @@ body,.app,.content{overscroll-behavior-y:contain}
 }
 
 .offline-indicator{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:999px;background:var(--white);border:1px solid var(--line);font-size:10px;font-weight:800;white-space:nowrap;color:var(--night)}.offline-dot{width:8px;height:8px;border-radius:50%;background:#16a36a;box-shadow:0 0 0 3px #16a36a20}.offline-indicator.offline{background:#fff3e8;color:#8b4c16;border-color:#f0c69f}.offline-indicator.offline .offline-dot{background:#d97706;box-shadow:0 0 0 3px #d9770620}.offline-indicator.pending{background:#fff9df;color:#795b00;border-color:#ecd98b}.offline-indicator.pending .offline-dot{background:#d5a500;box-shadow:0 0 0 3px #d5a50020}@media(max-width:720px){.offline-indicator{order:4;flex:1;justify-content:center;font-size:9px;padding:8px 10px}.topbar{flex-wrap:wrap}}
+
+.topbar .page-brand{order:0}.topbar .offline-indicator{order:1}.topbar .semester-picker{order:2}.topbar .topbar-settings-button,.topbar .manual-open-button{order:3}
