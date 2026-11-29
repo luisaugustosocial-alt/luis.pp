@@ -29,7 +29,7 @@ export function AcademicHome({semester,subjects,docs,plannerItems,notices,onNavi
         {recent.length===0?<p className="home-empty">Seu mural ainda não tem avisos ou anotações.</p>:<div className="home-notice-list">{recent.map(item=><button type="button" key={item.id} onClick={()=>onNavigate("Mural")}><span className={"home-notice-dot "+(item.kind==="Aviso urgente"?"urgent":"")}></span><span><b>{item.title}</b><small>{item.kind} · {item.subject||"Geral"}{item.due_date?" · "+dateLabel(item.due_date):""}</small></span><ArrowRight size={15}/></button>)}</div>}
       </section>
     </div>
-    <section className="home-quick-links"><button onClick={()=>onNavigate("Notas")}><GraduationCap/><span><b>Notas e médias</b><small>Acompanhe seu desempenho</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Planejamento")}><CalendarCheck/><span><b>Calendário acadêmico</b><small>Organize provas e prazos</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Guia")}><HelpCircle/><span><b>Guia do Luis.pp</b><small>Veja como usar cada área</small></span><ArrowRight/></button></section>
+    <section className="home-quick-links"><button onClick={()=>onNavigate("Notas")}><GraduationCap/><span><b>Matérias</b><small>Acesse suas disciplinas, notas e frequência</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Planejamento")}><CalendarCheck/><span><b>Calendário acadêmico</b><small>Organize provas e prazos</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Guia")}><HelpCircle/><span><b>Guia do Luis.pp</b><small>Veja como usar cada área</small></span><ArrowRight/></button></section>
   </section>;
 }
 
@@ -64,7 +64,7 @@ export function UserGuide({onNavigate}) {
   const items=[
     ["Biblioteca de arquivos","Envie materiais para a nuvem, organize por matéria e semestre, pesquise, abra, baixe, renomeie ou exclua arquivos.","Todas"],
     ["Matérias e professores","Abra uma disciplina para cadastrar o professor, consultar os materiais e acompanhar notas e frequência.","Notas"],
-    ["Notas e médias","Entre em Notas e médias, escolha uma matéria, cadastre avaliações e informe as notas para acompanhar o resultado.","Notas"],
+    ["Matérias","Entre em Matérias, escolha uma disciplina e consulte materiais, avaliações, notas e frequência.","Notas"],
     ["Frequência","Dentro da matéria, configure dias e horários de aula, quantidade de aulas por dia e limite de faltas. Registre presenças e ausências.","Notas"],
     ["Planejamento e calendário","Cadastre provas, trabalhos, tarefas, estudos e prazos. Selecione uma data no calendário para ver os compromissos daquele dia.","Planejamento"],
     ["Mural acadêmico","Guarde avisos urgentes, lembretes e anotações gerais ou vinculadas a uma matéria. Use os filtros e a pesquisa do mural.","Mural"],
