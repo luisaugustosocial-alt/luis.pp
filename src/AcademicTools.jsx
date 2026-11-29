@@ -92,11 +92,12 @@ export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate})
 }
 
 
-export function TimetablePage({semester,timetable=[],loaded,onNavigate}) {
+export function TimetablePage({semester,timetable=[],subjectDetails=[],loaded,onNavigate}) {
   const days=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
   const imageRef=useRef(null);
   const sorted=days.map(day=>({day,items:(timetable||[]).filter(x=>x.day===day&&x.subject).sort((a,b)=>(a.start||"").localeCompare(b.start||""))}));
   const count=sorted.reduce((sum,col)=>sum+col.items.length,0);
+  const subjectsWithTeachers=[...new Map((timetable||[]).filter(x=>x.subject).map(x=>[x.subject,{name:x.subject,teacher:subjectDetails.find(d=>d.name===x.subject)?.teacher_name||""}])).values()];
   const exportDisabled=!loaded||count===0;
   return <section className="timetable-page print-timetable">
     <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>Meu horário</h1><p>Este quadro é atualizado automaticamente com os dias e horários cadastrados dentro de cada matéria.</p></div>
@@ -104,7 +105,8 @@ export function TimetablePage({semester,timetable=[],loaded,onNavigate}) {
     {!loaded?<div className="panel timetable-empty-state">Carregando os horários das matérias…</div>:count===0?<div className="panel timetable-empty-state"><div className="empty-icon"><Clock3 size={25}/></div><h2>Nenhum horário cadastrado</h2><p>Abra <b>Matérias</b>, escolha uma disciplina e use <b>Configurar matéria</b> para adicionar os dias e horários das aulas. O quadro será atualizado automaticamente.</p><button type="button" className="primary" onClick={()=>onNavigate?.("Notas")}>Ir para Matérias</button></div>:<>
       <div ref={imageRef}>
         <div className="timetable-summary"><b>{count} {count===1?"aula cadastrada":"aulas cadastradas"}</b><span>{semester}</span></div>
-        <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Horário</th>{days.map(day=><th key={day}>{day}</th>)}</tr></thead><tbody>{Array.from({length:Math.max(1,...sorted.map(x=>x.items.length))},(_,i)=><tr key={i}><th>{i+1}ª aula</th>{sorted.map(col=>{const row=col.items[i];return <td key={col.day}>{row?<><b>{row.subject}</b><span>{row.start} – {row.end}</span></>:"—"}</td>})}</tr>)}</tbody></table></div>
+        <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Horário</th>{days.map(day=><th key={day}>{day}</th>)}</tr></thead><tbody>{Array.from({length:Math.max(1,...sorted.map(x=>x.items.length))},(_,i)=><tr key={i}><th>{i+1}ª aula</th>{sorted.map(col=>{const row=col.items[i];return <td key={col.day}>{row?<><b>{row.subject}</b><span>{row.start} – {row.end}</span><small>{subjectDetails.find(d=>d.name===row.subject)?.teacher_name ? "Professor(a): "+subjectDetails.find(d=>d.name===row.subject).teacher_name : "Professor(a): Não informado"}</small></>:"—"}</td>})}</tr>)}</tbody></table></div>
+        <section className="timetable-teacher-list"><h2>Matérias e professores</h2><ul>{subjectsWithTeachers.map(item=><li key={item.name}><b>{item.name}</b><span>Professor(a): {item.teacher||"Não informado"}</span></li>)}</ul></section>
       </div>
     </>}
   </section>;
