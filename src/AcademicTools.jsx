@@ -89,35 +89,16 @@ export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate})
 }
 
 
-export function TimetablePage({semester,timetable,subjects,onChange,onSave,saving,loaded,onPrint}) {
-  const days=["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"];
-  const [showTable,setShowTable]=useState(()=>Array.isArray(timetable)&&timetable.some(x=>x.subject));
-  const visibleRows=(timetable||[]).filter(x=>x.subject||x.start!=="08:00"||x.end!=="09:40");
-  useEffect(()=>{if(loaded)setShowTable(visibleRows.some(x=>x.subject));},[loaded,semester]);
-  const addSlot=day=>{onChange(prev=>[...(prev||[]),{id:globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random(),day,subject:"",start:"08:00",end:"09:40"}]);setShowTable(false);};
-  const update=(id,field,value)=>onChange(prev=>(prev||[]).map(x=>x.id===id?{...x,[field]:value}:x));
-  const removeSlot=id=>onChange(prev=>(prev||[]).filter(x=>x.id!==id));
-  const save=async()=>{const ok=await onSave();if(ok)setShowTable(true);};
-  const count=visibleRows.filter(x=>x.subject).length;
-  const sorted=days.map(day=>({day,items:visibleRows.filter(x=>x.day===day&&x.subject).sort((a,b)=>(a.start||"").localeCompare(b.start||""))}));
-  return <section className={"timetable-page "+(showTable?"print-timetable":"")}>
-    <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>{showTable?"Meu horário":"Criar meu horário"}</h1><p>{showTable?"Confira sua grade semanal com todas as aulas e horários.":"Adicione quantas matérias e aulas precisar em cada dia. Você pode cadastrar várias aulas no mesmo dia."}</p></div>
-    {!showTable ? <>
-      <div className="timetable-list">{days.map(day=><article className="timetable-day-card panel" key={day}>
-        <div className="timetable-day-heading"><h2>{day}</h2><button type="button" className="secondary timetable-add-slot" onClick={()=>addSlot(day)}><Plus size={14}/> Adicionar matéria</button></div>
-        {visibleRows.filter(x=>x.day===day).map(row=><div className="timetable-slot" key={row.id}>
-          <label>Matéria<select value={row.subject||""} onChange={e=>update(row.id,"subject",e.target.value)}><option value="">Selecione a matéria</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-          <label>Início<input type="time" value={row.start||"08:00"} onChange={e=>update(row.id,"start",e.target.value)}/></label>
-          <label>Término<input type="time" value={row.end||"09:40"} onChange={e=>update(row.id,"end",e.target.value)}/></label>
-          <button type="button" className="timetable-remove-slot" onClick={()=>removeSlot(row.id)} aria-label={"Remover aula de "+day}><X size={15}/></button>
-        </div>)}
-        {!visibleRows.some(x=>x.day===day)&&<p className="timetable-empty-day">Nenhuma aula adicionada neste dia.</p>}
-      </article>)}</div>
-      <div className="timetable-actions"><button type="button" className="primary" onClick={save} disabled={saving||count===0}><Save size={16}/>{saving?"Salvando…":"Salvar horário"}</button></div>
-    </>:<>
+export function TimetablePage({semester,timetable=[],loaded,onPrint,onNavigate}) {
+  const days=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
+  const sorted=days.map(day=>({day,items:(timetable||[]).filter(x=>x.day===day&&x.subject).sort((a,b)=>(a.start||"").localeCompare(b.start||""))}));
+  const count=sorted.reduce((sum,col)=>sum+col.items.length,0);
+  return <section className="timetable-page print-timetable">
+    <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>Meu horário</h1><p>Este quadro é atualizado automaticamente com os dias e horários cadastrados dentro de cada matéria.</p></div>
+    {!loaded?<div className="panel timetable-empty-state">Carregando os horários das matérias…</div>:count===0?<div className="panel timetable-empty-state"><div className="empty-icon"><Clock3 size={25}/></div><h2>Nenhum horário cadastrado</h2><p>Abra <b>Matérias</b>, escolha uma disciplina e use <b>Configurar matéria</b> para adicionar os dias e horários das aulas. O quadro será atualizado automaticamente.</p><button type="button" className="primary" onClick={()=>onNavigate?.("Notas")}>Ir para Matérias</button></div>:<>
       <div className="timetable-summary"><b>{count} {count===1?"aula cadastrada":"aulas cadastradas"}</b><span>{semester}</span></div>
-      <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Aula</th>{days.map(day=><th key={day}>{day}</th>)}</tr></thead><tbody>{Array.from({length:Math.max(1,...sorted.map(x=>x.items.length))},(_,i)=><tr key={i}><th>{i+1}ª</th>{sorted.map(col=>{const row=col.items[i];return <td key={col.day}>{row?<><b>{row.subject}</b><span>{row.start} – {row.end}</span></>:"—"}</td>})}</tr>)}</tbody></table></div>
-      <div className="timetable-actions"><button type="button" className="primary" onClick={onPrint}><Download size={16}/> Baixar horário em PDF</button><button type="button" className="secondary" onClick={()=>setShowTable(false)}><Pencil size={16}/> Editar horário</button></div>
+      <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Horário</th>{days.map(day=><th key={day}>{day}</th>)}</tr></thead><tbody>{Array.from({length:Math.max(1,...sorted.map(x=>x.items.length))},(_,i)=><tr key={i}><th>{i+1}ª aula</th>{sorted.map(col=>{const row=col.items[i];return <td key={col.day}>{row?<><b>{row.subject}</b><span>{row.start} – {row.end}</span></>:"—"}</td>})}</tr>)}</tbody></table></div>
+      <div className="timetable-actions"><button type="button" className="primary" onClick={onPrint}><Download size={16}/> Baixar horário em PDF</button></div>
     </>}
   </section>;
 }
