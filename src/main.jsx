@@ -12,7 +12,7 @@ const supabase = url && key ? createClient(url, key) : null;
 
 const WORKSPACE_OWNER_ID = "ead61e7c-19bc-462d-8055-90fd9768de26";
 const starter = ["Fundamentos da Publicidade e Propaganda", "História Social dos Meios", "Filosofia e História das Ciências", "Oficina de Leitura e Produção Textual", "Informática Aplicada", "Ação Artística e Apreciação Estética"];
-const defaultTimetable = ["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"].map((day,index)=>({day,index,enabled:false,subject:"",start:"08:00",end:"09:40"}));
+const defaultTimetable = ["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"].map(day=>({id:day,day,subject:"",start:"08:00",end:"09:40"}));
 
 function localDateKey(date = new Date()) { return [date.getFullYear(), String(date.getMonth()+1).padStart(2,"0"), String(date.getDate()).padStart(2,"0")].join("-"); }
 
