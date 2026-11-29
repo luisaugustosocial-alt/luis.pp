@@ -73,10 +73,15 @@ export function downloadTranscript({ semester, subjects, subjectDetails }) {
 }
 export function downloadTimetable({ semester, timetable, days }) {
   const sorted = days.map(day => ({ day, items: timetable.filter(x => x.day === day && x.subject).sort((a,b) => (a.start || "").localeCompare(b.start || "")) }));
+  const subjects = [...new Map(timetable.filter(x=>x.subject).map(x=>[x.subject,{name:x.subject,teacher:x.teacher||"Não informado"}])).values()];
   const count = Math.max(1, ...sorted.map(x => x.items.length));
-  const body = Array.from({ length: count }, (_,i) => [ (i+1) + "ª aula", ...sorted.map(col => { const item = col.items[i]; return item ? item.subject + "\n" + item.start + " – " + item.end : "—"; }) ]);
+  const body = Array.from({ length: count }, (_,i) => [ (i+1) + "ª aula", ...sorted.map(col => { const item = col.items[i]; return item ? item.subject + "\nProfessor(a): " + (item.teacher || "Não informado") + "\n" + item.start + " – " + item.end : "—"; }) ]);
   const doc = makeDoc("Meu horário", "Quadro semanal de aulas · Semestre " + semester);
   table(doc, [["Aula", ...days]], body, { startY: 43, margin: { left: 10, right: 10, bottom: 18 }, styles: { font: "helvetica", fontSize: 7.2, textColor: INK, cellPadding: 3, lineColor: [200,210,230], lineWidth: .25, overflow: "linebreak", valign: "middle" }, headStyles: { fillColor: BLUE, textColor: [255,255,255], fontStyle: "bold", halign: "center" }, columnStyles: { 0: { fillColor: [232,239,255], fontStyle: "bold", cellWidth: 17 } } });
+  let infoY = doc.lastAutoTable.finalY + 12;
+  if (infoY > 255) { doc.addPage(); infoY = 22; }
+  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...DARK); doc.text("Matérias e professores", 16, infoY);
+  autoTable(doc, { startY: infoY + 4, head: [["Matéria", "Professor(a)"]], body: subjects.map(x=>[x.name,x.teacher]), theme: "grid", margin: { left: 16, right: 16, bottom: 18 }, styles: { font: "helvetica", fontSize: 9, textColor: INK, cellPadding: 3, lineColor: [205,215,232], lineWidth: .2 }, headStyles: { fillColor: BLUE, textColor: [255,255,255], fontStyle: "bold" }, alternateRowStyles: { fillColor: [242,246,255] } });
   finish(doc, "meu-horario-luis-pp-" + semester + ".pdf");
 }
 
