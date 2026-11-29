@@ -47,12 +47,12 @@ export function GlobalSearchResults({query,semester,docs,subjects,plannerItems,n
   </section>;
 }
 
-export function AcademicReport({semester,subjects,docs,plannerItems,notices,onPrint}) {
+export function AcademicReport({semester,subjects,subjectDetails=[],docs,plannerItems,notices,onPrint}) {
   const pending=plannerItems.filter(x=>!x.completed&&!(x.notification_config||{}).__app_archived);
   const completed=plannerItems.filter(x=>x.completed);
   return <section className="academic-report"><div className="report-toolbar"><div><span className="eyebrow">DOCUMENTO ACADÊMICO</span><h1>Relatório do semestre {semester}</h1><p>Resumo dos registros atualmente salvos no Luis.pp.</p></div><button type="button" className="primary" onClick={onPrint}><Printer size={16}/> Imprimir / salvar em PDF</button></div>
     <div className="report-summary-grid"><div><b>{subjects.length}</b><span>Matérias</span></div><div><b>{docs.filter(x=>x.semester===semester).length}</b><span>Arquivos</span></div><div><b>{pending.length}</b><span>Atividades pendentes</span></div><div><b>{completed.length}</b><span>Atividades concluídas</span></div><div><b>{notices.length}</b><span>Registros no mural</span></div></div>
-    <section className="report-section"><h2>Matérias cadastradas</h2>{subjects.length?<ul>{subjects.map(s=><li key={s}>{s}</li>)}</ul>:<p>Nenhuma matéria cadastrada.</p>}</section>
+    <section className="report-section"><h2>Matérias cadastradas</h2>{subjects.length?<ul>{subjects.map(s=>{const d=subjectDetails.find(x=>x.name===s);const grades=d?.grade_data?.columns||[];const entered=grades.filter(x=>x.score!==""&&x.score!==null&&x.score!==undefined).length;const absences=(d?.attendance_data?.records||[]).filter(x=>x.status==="Falta").reduce((n,x)=>n+Math.max(1,Number(x.units)||1),0);return <li key={s}><b>{s}</b>{d?.teacher_name?" — Professor(a): "+d.teacher_name:""} — {entered}/{grades.length} notas lançadas — {absences} falta(s)</li>;})}</ul>:<p>Nenhuma matéria cadastrada.</p>}</section>
     <section className="report-section"><h2>Próximas atividades</h2>{pending.length?<ul>{pending.slice().sort((a,b)=>a.due_date.localeCompare(b.due_date)).map(x=><li key={x.id}><b>{x.title}</b> — {dateLabel(x.due_date)} · {x.subject||"Geral"} ({x.category})</li>)}</ul>:<p>Nenhuma atividade pendente.</p>}</section>
     <section className="report-section"><h2>Arquivos da biblioteca</h2>{docs.filter(x=>x.semester===semester).length?<ul>{docs.filter(x=>x.semester===semester).map(x=><li key={x.id}>{x.name} — {x.subject}</li>)}</ul>:<p>Nenhum arquivo neste semestre.</p>}</section>
     <section className="report-section"><h2>Mural acadêmico</h2>{notices.length?<ul>{notices.map(x=><li key={x.id}><b>{x.title}</b> — {x.kind} · {x.subject||"Geral"}</li>)}</ul>:<p>Nenhum registro no mural.</p>}</section>
@@ -72,4 +72,18 @@ export function UserGuide({onNavigate}) {
     ["Backup e recuperação","Em Configurações, exporte um backup antes de mudanças importantes. O arquivo inclui registros e documentos para recuperação posterior.","Configurações"]
   ];
   return <section className="user-guide-page"><div className="planner-heading"><span className="eyebrow">CENTRAL DE AJUDA</span><h1>Guia de uso do Luis.pp</h1><p>Um passo a passo das principais áreas e de como encontrar cada recurso.</p></div><div className="guide-grid">{items.map(([title,body,target],i)=><article className="guide-card" key={title}><span className="guide-number">{String(i+1).padStart(2,"0")}</span><div><h2>{title}</h2><p>{body}</p><button type="button" onClick={()=>onNavigate(target)}>Abrir área <ArrowRight size={14}/></button></div></article>)}</div></section>;
+}
+
+export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate}) {
+  const reminders=[
+    ...plannerItems.filter(x=>x.notification_config?.enabled&&!(x.notification_config||{}).__app_archived).map(x=>({id:"p-"+x.id,title:x.title,kind:"Planejamento",date:x.due_date,subject:x.subject||"Geral",config:x.notification_config,action:()=>onNavigate("Planejamento")})),
+    ...notices.filter(x=>x.notification_config?.enabled).map(x=>({id:"n-"+x.id,title:x.title,kind:"Mural",date:x.due_date,subject:x.subject||"Geral",config:x.notification_config,action:()=>onNavigate("Mural")}))
+  ].sort((a,b)=>(a.date||"9999-12-31").localeCompare(b.date||"9999-12-31"));
+  const modeLabel=x=>x.mode==="daily"?"Diariamente":x.mode==="weekly"?"Dias selecionados":"Uma vez";
+  return <section className="notification-center"><div className="planner-heading"><span className="eyebrow">LEMBRETES E ALERTAS</span><h1>Central de notificações</h1><p>Veja quais registros têm lembretes configurados e confira o estado das notificações neste dispositivo.</p></div>
+    <div className={"notification-device-status "+(pushStatus==="on"?"enabled":"") }><span className="notification-device-dot"></span><div><b>{pushStatus==="on"?"Notificações ativadas neste dispositivo":"Notificações não ativadas neste dispositivo"}</b><small>A permissão é individual para cada navegador ou aparelho.</small></div><button type="button" onClick={()=>onNavigate("Configurações")}>{pushStatus==="on"?"Gerenciar":"Ativar nas configurações"}</button></div>
+    <div className="home-panel"><div className="home-panel-heading"><div><span className="eyebrow">LEMBRETES CADASTRADOS</span><h2>{reminders.length} registro(s) com lembrete</h2></div></div>
+      {reminders.length===0?<p className="home-empty">Nenhum lembrete configurado. Você pode ativar notificações ao criar ou editar uma atividade do planejamento ou um registro do mural.</p>:<div className="home-upcoming-list">{reminders.map(x=><button className="home-upcoming-item" type="button" key={x.id} onClick={x.action}><span className="home-date-chip">{dateLabel(x.date)||"—"}</span><span className="home-upcoming-copy"><b>{x.title}</b><small>{x.kind} · {x.subject} · {modeLabel(x.config)}</small></span><ArrowRight size={15}/></button>)}</div>}
+    </div>
+  </section>;
 }
