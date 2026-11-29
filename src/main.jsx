@@ -600,7 +600,7 @@ useEffect(() => {
     const { error } = await supabase.from("subjects").upsert({ name: active, semester: activeSemester, user_id: WORKSPACE_OWNER_ID, teacher_name: value || null }, { onConflict: "user_id,semester,name" });
     setTeacherSaving(false);
     if (error) setError("Não consegui salvar o nome do professor: " + error.message);
-    else { setTeacherName(value); setTeacherDraft(value); setTeacherEditing(false); setNotice("Nome do professor salvo nesta matéria."); }
+    else { setTeacherName(value); setTeacherDraft(value); setTeacherEditing(false); setSubjectDetails(prev=>prev.map(row=>row.name===active&&row.semester===activeSemester?{...row,teacher_name:value}:row)); setNotice("Nome do professor salvo nesta matéria."); }
   };
 
   const persistAttendanceData = async (next) => {
