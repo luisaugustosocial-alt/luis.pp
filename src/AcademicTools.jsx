@@ -15,7 +15,8 @@ export function AcademicHome({semester,subjects,docs,plannerItems,notices,onNavi
     {label:"Matérias",value:subjects.length,icon:<GraduationCap/>,action:()=>onNavigate("Notas")},
     {label:"Arquivos",value:docs.filter(x=>x.semester===semester).length,icon:<FileText/>,action:()=>onNavigate("Todas")},
     {label:"Pendências",value:pending.length,icon:<Clock3/>,action:()=>onNavigate("Planejamento")},
-    {label:"Avisos no mural",value:notices.length,icon:<StickyNote/>,action:()=>onNavigate("Mural")}
+    {label:"Avisos no mural",value:notices.length,icon:<StickyNote/>,action:()=>onNavigate("Mural")},
+    {label:"Meu horário",value:"Abrir",icon:<Clock3/>,action:()=>onNavigate("Horário")}
   ];
   return <section className="academic-home">
     <div className="planner-heading"><span className="eyebrow">SEU ESPAÇO ACADÊMICO · {semester}</span><h1>Visão geral</h1><p>Um resumo do que está acontecendo na sua vida acadêmica.</p></div>
@@ -29,7 +30,7 @@ export function AcademicHome({semester,subjects,docs,plannerItems,notices,onNavi
         {recent.length===0?<p className="home-empty">Seu mural ainda não tem avisos ou anotações.</p>:<div className="home-notice-list">{recent.map(item=><button type="button" key={item.id} onClick={()=>onNavigate("Mural")}><span className={"home-notice-dot "+(item.kind==="Aviso urgente"?"urgent":"")}></span><span><b>{item.title}</b><small>{item.kind} · {item.subject||"Geral"}{item.due_date?" · "+dateLabel(item.due_date):""}</small></span><ArrowRight size={15}/></button>)}</div>}
       </section>
     </div>
-    <section className="home-quick-links"><button onClick={()=>onNavigate("Horário")}><Clock3/><span><b>Meu horário</b><small>Organize suas aulas e gere um PDF</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Notas")}><GraduationCap/><span><b>Matérias</b><small>Acesse suas disciplinas, notas e frequência</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Planejamento")}><CalendarCheck/><span><b>Calendário acadêmico</b><small>Organize provas e prazos</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Guia")}><HelpCircle/><span><b>Guia do Luis.pp</b><small>Veja como usar cada área</small></span><ArrowRight/></button></section>
+    <section className="home-quick-links"><button onClick={()=>onNavigate("Notas")}><GraduationCap/><span><b>Matérias</b><small>Acesse suas disciplinas, notas e frequência</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Planejamento")}><CalendarCheck/><span><b>Calendário acadêmico</b><small>Organize provas e prazos</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Guia")}><HelpCircle/><span><b>Guia do Luis.pp</b><small>Veja como usar cada área</small></span><ArrowRight/></button></section>
   </section>;
 }
 
