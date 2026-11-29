@@ -33,6 +33,9 @@ function App() {
   const [addingSemester, setAddingSemester] = useState(false);
   const [newSemester, setNewSemester] = useState("");
   const [subjects, setSubjects] = useState(starter);
+  const [teacherName, setTeacherName] = useState("");
+  const [teacherDraft, setTeacherDraft] = useState("");
+  const [teacherSaving, setTeacherSaving] = useState(false);
   const [docs, setDocs] = useState([]);
   const [active, setActive] = useState(() => readPageState().active);
   const [query, setQuery] = useState(() => readPageState().query);
@@ -481,10 +484,12 @@ function App() {
     if (active === "Todas" || active === "Notas" || active === "Planejamento" || active === "Mural" || active === "Configurações" || !workspaceReady || !supabase) { setGradeData(emptyGradeData); setAttendanceData({records:[]}); return; }
     let cancelled = false; setGradeLoading(true);
     (async () => {
-      const { data, error } = await supabase.from("subjects").select("grade_data,attendance_data").eq("name", active).eq("semester", activeSemester).eq("user_id", WORKSPACE_OWNER_ID).maybeSingle();
+      const { data, error } = await supabase.from("subjects").select("grade_data,attendance_data,teacher_name").eq("name", active).eq("semester", activeSemester).eq("user_id", WORKSPACE_OWNER_ID).maybeSingle();
       if (cancelled) return;
       if (error) setError("Não consegui carregar as notas: " + error.message);
       setGradeData(data?.grade_data && Array.isArray(data.grade_data.columns) ? data.grade_data : emptyGradeData);
+      setTeacherName(data?.teacher_name || "");
+      setTeacherDraft(data?.teacher_name || "");
       const nextAttendance = data?.attendance_data && Array.isArray(data.attendance_data.records) ? data.attendance_data : {records:[]};
       setAttendanceData(nextAttendance);
       setAttendanceUnits(String(nextAttendance.config?.unitsPerDay || 1));
@@ -503,6 +508,15 @@ function App() {
   const absenceCount = attendanceData.records.filter(r => r.status === "Falta").reduce((sum, r) => sum + Math.max(1, Number(r.units) || 1), 0);
   const attendanceRemaining = Math.max(0, attendanceConfig.maxAbsences - absenceCount);
   const attendanceFailed = absenceCount >= attendanceConfig.maxAbsences;
+  const saveTeacherName = async () => {
+    const value = teacherDraft.trim();
+    setTeacherSaving(true);
+    const { error } = await supabase.from("subjects").upsert({ name: active, semester: activeSemester, user_id: WORKSPACE_OWNER_ID, teacher_name: value || null }, { onConflict: "user_id,semester,name" });
+    setTeacherSaving(false);
+    if (error) setError("Não consegui salvar o nome do professor: " + error.message);
+    else { setTeacherName(value); setTeacherDraft(value); setNotice("Nome do professor salvo nesta matéria."); }
+  };
+
   const persistAttendanceData = async (next) => {
     setAttendanceSaving(true);
     const { error } = await supabase.from("subjects").upsert({ name: active, semester: activeSemester, user_id: WORKSPACE_OWNER_ID, attendance_data: next }, { onConflict: "user_id,semester,name" });
@@ -659,7 +673,7 @@ function App() {
   {plannerLoading&&!plannerItems.length?<div className="empty"><p>Carregando seu planejamento…</p></div>:<div className="planner-list">{(plannerSelectedDay?plannerDayItems:plannerVisibleItems).length===0?<div className="empty planner-empty"><div className="empty-icon"><CalendarCheck size={27}/></div><h3>Nenhuma atividade nesta data</h3><p>Cadastre uma prova, trabalho, prazo ou horário de estudo. Seus compromissos aparecerão aqui e no calendário.</p></div>:(plannerSelectedDay?plannerDayItems:plannerVisibleItems).map(item=><article className={item.completed?"planner-item completed":"planner-item"} key={item.id}><button className="planner-check" type="button" onClick={()=>togglePlannerItem(item)} aria-label="Marcar como concluída">{item.completed?<CheckCircle2/>:<Circle/>}</button><button className="planner-edit-button" type="button" title="Editar atividade" onClick={()=>editPlannerItem(item)}><Pencil size={15}/></button><button className="planner-archive-button" type="button" title="Arquivar planejamento" onClick={()=>archivePlannerItem(item)}><Archive size={15}/></button><div className="planner-date"><b>{new Date(item.due_date+"T12:00:00").getDate()}</b><span>{new Date(item.due_date+"T12:00:00").toLocaleDateString("pt-BR",{month:"short"})}</span></div><div className="planner-item-copy"><span className="planner-category">{item.category}</span><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}<small>{item.subject||"Planejamento geral"}{item.due_time?" · "+item.due_time.slice(0,5):""}</small></div><button className="planner-delete" type="button" onClick={()=>deletePlannerItem(item)} aria-label="Excluir atividade"><Trash2 size={16}/></button></article>)}</div>}
 <PlannerDetails item={selectedPlannerItem} onClose={()=>setSelectedPlannerItem(null)} onToggle={toggleSelectedPlannerItem} onEdit={()=>editPlannerItem(selectedPlannerItem)}/>
 </section> : active === "Notas" ? <section className="notes-home"><div className="notes-home-heading"><span className="eyebrow">ACOMPANHAMENTO ACADÊMICO · {activeSemester}</span><h1>Notas e médias</h1><p>Escolha uma disciplina para consultar avaliações, lançar notas e acompanhar sua média.</p></div><div className="notes-intro"><div className="notes-intro-icon"><GraduationCap size={25}/></div><div><b>Seu desempenho, em um só lugar</b><span>A média mínima para aprovação é 5,0. As notas são salvas automaticamente.</span></div></div><div className="notes-subject-grid">{subjects.map((subject,index)=><div className="notes-subject-manage" key={subject}><button type="button" className="notes-subject-card" onClick={()=>setActive(subject)}><span className="notes-card-icon"><BookOpen size={19}/></span><span className="notes-card-copy"><small>DISCIPLINA {String(index+1).padStart(2,"0")}</small><b>{subject}</b><em>Abrir boletim e lançar notas</em></span><span className="notes-card-arrow"><ChevronRight size={18}/></span></button><button type="button" className="notes-subject-remove" title={"Remover matéria " + subject} aria-label={"Remover matéria " + subject} onClick={()=>deleteSubject(subject)}><Trash2 size={15}/></button></div>)}</div>{subjects.length===0&&<div className="empty"><h3>Nenhuma matéria cadastrada</h3><p>Adicione uma matéria para começar a acompanhar suas notas.</p></div>}<button className="notes-back-library" onClick={()=>setActive("Todas")}><FolderOpen size={16}/> Voltar à biblioteca de arquivos</button></section> : active !== "Todas" ? <section className="discipline-page">
-      <div className="discipline-heading"><button className="back-link" onClick={() => setActive("Todas")}><FolderOpen size={16}/> Voltar à biblioteca</button><span className="eyebrow">DISCIPLINA · {activeSemester}</span><h1>{active}</h1><p>Organize suas avaliações e acompanhe seu desempenho nesta matéria.</p></div>
+      <div className="discipline-heading"><button className="back-link" onClick={() => setActive("Todas")}><FolderOpen size={16}/> Voltar à biblioteca</button><span className="eyebrow">DISCIPLINA · {activeSemester}</span><h1>{active}</h1><p>Organize suas avaliações e acompanhe seu desempenho nesta matéria.</p><div className="teacher-name-editor"><label htmlFor="teacher-name">Professor(a) da matéria</label><div><input id="teacher-name" type="text" maxLength={120} placeholder="Digite o nome do(a) professor(a)" value={teacherDraft} onChange={e=>setTeacherDraft(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();saveTeacherName();}}}/><button type="button" className="attendance-settings-toggle" onClick={saveTeacherName} disabled={teacherSaving}>{teacherSaving?"Salvando...":"Salvar professor"}</button></div>{teacherName&&<small>Professor(a): {teacherName}</small>}</div></div>
       {(error||notice)&&<div className={error?"notice":"notice success-notice"}><span>{error||notice}</span><button onClick={()=>{setError("");setNotice("");}}><X size={16}/></button></div>}<div className="grade-summary"><div><span>NOTA FINAL</span><strong>{gradeCount ? gradeFinal.toFixed(2).replace(".", ",") : "—"}</strong><small>Soma das notas ÷ 2</small></div><div><span>SITUAÇÃO</span><strong className={hasGrades ? passed ? "grade-status approved" : "grade-status failed" : "grade-status pending"}>{hasGrades ? passed ? "Aprovado" : "Reprovado" : "Aguardando"}</strong><small>{hasGrades ? passed ? "Você atingiu a média 5,0." : "Faltam " + (passingGrade-gradeFinal).toFixed(2).replace(".", ",") + " pontos para a média." : "Insira suas notas para calcular."}</small></div><div><span>AVALIAÇÕES LANÇADAS</span><strong>{gradeCount}<small> / {gradeData.columns.length}</small></strong><small>Notas preenchidas</small></div></div>
       <section className="attendance-panel glass-surface">
         <div className="attendance-heading"><div><span className="eyebrow">CONTROLE DE FREQUÊNCIA</span><h2>Presenças e faltas</h2><p>Configure os dias de aula e quantas aulas contam por dia. O sistema soma as faltas automaticamente.</p></div><button type="button" className="attendance-settings-toggle" onClick={()=>{setAttendanceExpanded(true);setAttendanceSettingsOpen(v=>!v);}}><Pencil size={15}/> Configurar matéria</button></div>
