@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { BookOpen, CalendarCheck, Clock3, FileText, GraduationCap, Search, StickyNote, ArrowRight, Printer, HelpCircle, Save, Plus, X, Pencil, Download } from "lucide-react";
+import { downloadAcademicReport, downloadTranscript, downloadTimetable } from "./pdfReports";
 
 const dateKey = (date=new Date()) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const dateLabel = value => value ? new Date(value+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}) : "";
@@ -48,10 +49,10 @@ export function GlobalSearchResults({query,semester,docs,subjects,subjectDetails
   </section>;
 }
 
-export function AcademicReport({semester,subjects,subjectDetails=[],docs,plannerItems,notices,onPrint}) {
+export function AcademicReport({semester,subjects,subjectDetails=[],docs,plannerItems,notices,}) {
   const pending=plannerItems.filter(x=>!x.completed&&!(x.notification_config||{}).__app_archived);
   const completed=plannerItems.filter(x=>x.completed);
-  return <section className="academic-report"><div className="report-toolbar"><div><span className="eyebrow">DOCUMENTO ACADÊMICO</span><h1>Relatório do semestre {semester}</h1><p>Resumo dos registros atualmente salvos no Luis.pp.</p></div><button type="button" className="primary" onClick={onPrint}><Printer size={16}/> Imprimir / salvar em PDF</button></div>
+  return <section className="academic-report"><div className="report-toolbar"><div><span className="eyebrow">DOCUMENTO ACADÊMICO</span><h1>Relatório do semestre {semester}</h1><p>Resumo dos registros atualmente salvos no Luis.pp.</p></div><button type="button" className="primary" onClick={()=>downloadAcademicReport({semester,subjects,subjectDetails,docs,plannerItems,notices})}><Download size={16}/> Gerar PDF</button></div>
     <div className="report-summary-grid"><div><b>{subjects.length}</b><span>Matérias</span></div><div><b>{docs.filter(x=>x.semester===semester).length}</b><span>Arquivos</span></div><div><b>{pending.length}</b><span>Atividades pendentes</span></div><div><b>{completed.length}</b><span>Atividades concluídas</span></div><div><b>{notices.length}</b><span>Registros no mural</span></div></div>
     <section className="report-section"><h2>Matérias cadastradas</h2>{subjects.length?<ul>{subjects.map(s=>{const d=subjectDetails.find(x=>x.name===s);const grades=d?.grade_data?.columns||[];const entered=grades.filter(x=>x.score!==""&&x.score!==null&&x.score!==undefined).length;const absences=(d?.attendance_data?.records||[]).filter(x=>x.status==="Falta").reduce((n,x)=>n+Math.max(1,Number(x.units)||1),0);return <li key={s}><b>{s}</b>{d?.teacher_name?" — Professor(a): "+d.teacher_name:""} — {entered}/{grades.length} notas lançadas — {absences} falta(s)</li>;})}</ul>:<p>Nenhuma matéria cadastrada.</p>}</section>
     <section className="report-section"><h2>Próximas atividades</h2>{pending.length?<ul>{pending.slice().sort((a,b)=>a.due_date.localeCompare(b.due_date)).map(x=><li key={x.id}><b>{x.title}</b> — {dateLabel(x.due_date)} · {x.subject||"Geral"} ({x.category})</li>)}</ul>:<p>Nenhuma atividade pendente.</p>}</section>
@@ -90,7 +91,7 @@ export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate})
 }
 
 
-export function TimetablePage({semester,timetable=[],loaded,onPrint,onNavigate}) {
+export function TimetablePage({semester,timetable=[],loaded,onNavigate}) {
   const days=["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"];
   const sorted=days.map(day=>({day,items:(timetable||[]).filter(x=>x.day===day&&x.subject).sort((a,b)=>(a.start||"").localeCompare(b.start||""))}));
   const count=sorted.reduce((sum,col)=>sum+col.items.length,0);
@@ -99,15 +100,15 @@ export function TimetablePage({semester,timetable=[],loaded,onPrint,onNavigate})
     {!loaded?<div className="panel timetable-empty-state">Carregando os horários das matérias…</div>:count===0?<div className="panel timetable-empty-state"><div className="empty-icon"><Clock3 size={25}/></div><h2>Nenhum horário cadastrado</h2><p>Abra <b>Matérias</b>, escolha uma disciplina e use <b>Configurar matéria</b> para adicionar os dias e horários das aulas. O quadro será atualizado automaticamente.</p><button type="button" className="primary" onClick={()=>onNavigate?.("Notas")}>Ir para Matérias</button></div>:<>
       <div className="timetable-summary"><b>{count} {count===1?"aula cadastrada":"aulas cadastradas"}</b><span>{semester}</span></div>
       <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Horário</th>{days.map(day=><th key={day}>{day}</th>)}</tr></thead><tbody>{Array.from({length:Math.max(1,...sorted.map(x=>x.items.length))},(_,i)=><tr key={i}><th>{i+1}ª aula</th>{sorted.map(col=>{const row=col.items[i];return <td key={col.day}>{row?<><b>{row.subject}</b><span>{row.start} – {row.end}</span></>:"—"}</td>})}</tr>)}</tbody></table></div>
-      <div className="timetable-actions"><button type="button" className="primary" onClick={onPrint}><Download size={16}/> Baixar horário em PDF</button></div>
+      <div className="timetable-actions"><button type="button" className="primary" onClick={()=>downloadTimetable({semester,timetable,days})}><Download size={16}/> Gerar PDF</button></div>
     </>}
   </section>;
 }
 
-export function AcademicTranscript({semester,subjects,subjectDetails,onPrint}) {
+export function AcademicTranscript({semester,subjects,subjectDetails}) {
   const rows=subjects.map(name=>{const detail=subjectDetails.find(x=>x.name===name);const cols=detail?.grade_data?.columns||[];const entered=cols.filter(c=>c.score!==""&&c.score!==null&&c.score!==undefined&&Number.isFinite(Number(c.score)));const total=entered.reduce((sum,c)=>sum+Number(c.score),0);const average=total/2;return {name,teacher:detail?.teacher_name||"",cols,entered,average,passed:entered.length>0&&average>=5};});
   return <section className="academic-transcript print-transcript">
-    <div className="report-toolbar"><div><span className="eyebrow">DOCUMENTO ACADÊMICO</span><h1>Boletim geral · {semester}</h1><p>Todas as matérias e notas registradas neste semestre.</p></div><button type="button" onClick={onPrint}><Printer size={16}/> Gerar PDF do boletim geral</button></div>
+    <div className="report-toolbar"><div><span className="eyebrow">DOCUMENTO ACADÊMICO</span><h1>Boletim geral · {semester}</h1><p>Todas as matérias e notas registradas neste semestre.</p></div><button type="button" className="primary" onClick={()=>downloadTranscript({semester,subjects,subjectDetails})}><Download size={16}/> Gerar PDF do boletim geral</button></div>
     {rows.length===0?<p className="home-empty">Não há matérias cadastradas neste semestre.</p>:rows.map(row=><section className="transcript-subject report-section" key={row.name}><h2>{row.name}</h2>{row.teacher&&<p>Professor(a): {row.teacher}</p>}
       {row.cols.length===0?<p>Nenhuma avaliação cadastrada.</p>:<table className="transcript-table"><thead><tr><th>Avaliação</th><th>Tipo</th><th>Valor</th><th>Nota</th></tr></thead><tbody>{row.cols.map(col=><tr key={col.id}><td>{col.name}</td><td>{col.type}</td><td>{Number(col.maxScore||0).toLocaleString("pt-BR")}</td><td>{col.score===""||col.score==null?"—":Number(col.score).toLocaleString("pt-BR")}</td></tr>)}</tbody></table>}
       <p className="transcript-average"><b>Nota final:</b> {row.entered.length?row.average.toFixed(2).replace(".",","):"—"} · <b>Situação:</b> {row.entered.length?(row.passed?"Aprovado":"Abaixo da média"):"Aguardando notas"}</p>
