@@ -1114,8 +1114,9 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
  .notes-subject-remove{flex:0 0 48px;width:48px;min-width:48px}
  .timetable-actions{display:grid;grid-template-columns:1fr;width:100%}
  .timetable-actions button{width:100%;justify-content:center}
- .timetable-grid-wrap{display:none}
- .timetable-mobile-days{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+ .timetable-grid-wrap{display:block!important;max-width:100%;overflow-x:auto!important;overflow-y:hidden!important;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;overscroll-behavior-x:contain;scrollbar-width:thin}
+ .timetable-grid{width:1050px!important;min-width:1050px!important;table-layout:fixed}
+ .timetable-mobile-days{display:none!important}
  .timetable-mobile-day{min-width:0;padding:14px;border:1px solid var(--line);border-radius:15px;background:#fff;display:grid;gap:10px}
  .timetable-mobile-day h3{margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:14px}
  .timetable-mobile-slot{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px;border-radius:10px;background:var(--paper);overflow-wrap:anywhere}
@@ -1123,8 +1124,8 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
  .timetable-teacher-list ul{grid-template-columns:minmax(0,1fr);gap:8px}
  .timetable-teacher-list li{width:100%;box-sizing:border-box}
  .timetable-export-content .timetable-mobile-days{display:none!important}
- .timetable-export-content .timetable-grid-wrap{display:block!important;overflow:visible!important}
- .timetable-export-content .timetable-grid{min-width:1400px!important;width:1400px!important}
+ .timetable-export-content .timetable-grid-wrap{display:block!important;overflow-x:auto!important}
+ .timetable-export-content .timetable-grid{min-width:1050px!important;width:1050px!important}
 }
 @media(max-width:380px){
  .notes-subject-card{gap:8px!important;padding-inline:9px!important}
