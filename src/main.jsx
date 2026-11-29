@@ -4,12 +4,12 @@ import { createClient } from "@supabase/supabase-js";
 import { BookOpen, Search, Plus, Upload, FileText, Presentation, Image as ImageIcon, Download, Trash2, LogOut, LockKeyhole, FolderOpen, Clock3, X, ExternalLink, Layers3, CalendarDays, Check, Pencil, GraduationCap, ChevronRight, ChevronLeft, CalendarCheck, ListTodo, Circle, CheckCircle2, StickyNote, Settings, Archive, Bell, BellOff, RefreshCw } from "lucide-react";
 import "./styles.css";
 import PlannerDetails from "./PlannerDetails";
-import { AcademicHome, GlobalSearchResults, AcademicReport, UserGuide } from "./AcademicTools";
+import { AcademicHome, GlobalSearchResults, AcademicReport, UserGuide, NotificationCenter } from "./AcademicTools";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = url && key ? createClient(url, key) : null;
-const ACCESS_PIN = "1029";
+
 const WORKSPACE_OWNER_ID = "ead61e7c-19bc-462d-8055-90fd9768de26";
 const starter = ["Fundamentos da Publicidade e Propaganda", "História Social dos Meios", "Filosofia e História das Ciências", "Oficina de Leitura e Produção Textual", "Informática Aplicada", "Ação Artística e Apreciação Estética"];
 
@@ -28,6 +28,8 @@ function App() {
   const [session, setSession] = useState(null);
   const [authReady, setAuthReady] = useState(false);
   const [workspaceReady, setWorkspaceReady] = useState(false);
+  const [subjectDetails,setSubjectDetails]=useState([]);
+  const [isOnline,setIsOnline]=useState(()=>navigator.onLine);
   const [password, setPassword] = useState("");
   const [semesters, setSemesters] = useState(["2026.1"]);
   const [activeSemester, setActiveSemester] = useState(() => readPageState().semester);
@@ -172,7 +174,13 @@ function App() {
     return () => window.removeEventListener("popstate", restoreFromUrl);
   }, []);
 
-  useEffect(() => {
+useEffect(() => {
+    const onOnline=()=>setIsOnline(true);const onOffline=()=>setIsOnline(false);
+    window.addEventListener("online",onOnline);window.addEventListener("offline",onOffline);
+    return()=>{window.removeEventListener("online",onOnline);window.removeEventListener("offline",onOffline);};
+  }, []);
+
+    useEffect(() => {
     if (!supabase) { setAuthReady(true); return; }
     supabase.auth.getSession().then(({ data, error }) => {
       if (error) setError(error.message);
@@ -209,7 +217,8 @@ function App() {
     if (!session?.user?.id || !supabase) { setWorkspaceReady(false); return; }
     let cancelled = false;
     (async () => {
-      const { error } = await supabase.rpc("join_workspace", { p_pin: ACCESS_PIN });
+      const pin=sessionStorage.getItem("luispp_pending_pin");
+      const { error } = await supabase.rpc("join_workspace", { p_pin: pin || null });
       if (cancelled) return;
       if (error) {
         setWorkspaceReady(false);
@@ -217,6 +226,7 @@ function App() {
         await supabase.auth.signOut();
         return;
       }
+      sessionStorage.removeItem("luispp_pending_pin");
       setError("");
       setWorkspaceReady(true);
     })();
@@ -229,13 +239,13 @@ function App() {
 
     const refreshWorkspace = async () => {
       const [subjectResult, docResult, semesterResult] = await Promise.all([
-        supabase.from("subjects").select("id,name,semester").eq("semester", activeSemester).order("name"),
+        supabase.from("subjects").select("id,name,semester,grade_data,attendance_data,teacher_name").eq("semester", activeSemester).order("name"),
         supabase.from("documents").select("id,title,name,subject,semester,description,storage_path,mime_type,size_bytes,created_at").order("created_at", { ascending: false }),
         supabase.from("semesters").select("id,name").order("name")
       ]);
       if (cancelled) return;
       if (subjectResult.error) setError("Não consegui carregar as matérias: " + subjectResult.error.message);
-      else { const rows=subjectResult.data || []; const removed=new Set(rows.filter(row=>row.name.startsWith("__deleted__:")).map(row=>row.name.slice("__deleted__:".length))); setSubjects([...new Set([...(activeSemester === "2026.1" ? starter.filter(name=>!removed.has(name)) : []), ...rows.filter(row=>!row.name.startsWith("__deleted__:")).map(row=>row.name)])]); }
+      else { const rows=subjectResult.data || []; setSubjectDetails(rows.filter(row=>!row.name.startsWith("__deleted__:"))); const removed=new Set(rows.filter(row=>row.name.startsWith("__deleted__:")).map(row=>row.name.slice("__deleted__:".length))); setSubjects([...new Set([...(activeSemester === "2026.1" ? starter.filter(name=>!removed.has(name)) : []), ...rows.filter(row=>!row.name.startsWith("__deleted__:")).map(row=>row.name)])]); }
       if (docResult.error) setError("Não consegui carregar os arquivos: " + docResult.error.message);
       else setDocs((docResult.data || []).map(d => ({ id:d.id, title:d.title, name:d.name, subject:d.subject, semester:d.semester || "2026.1", description:d.description, path:d.storage_path, mime:d.mime_type, size:Number(d.size_bytes), createdAt:new Date(d.created_at).getTime() })));
       if (semesterResult.error) setError("Não consegui carregar os semestres: " + semesterResult.error.message);
@@ -393,11 +403,11 @@ function App() {
   const login = async (e) => {
     e.preventDefault(); setError(""); setNotice("");
     if (!supabase) { setError("A conexão com o Supabase não está configurada."); return; }
-    if (password !== ACCESS_PIN) { setError("Senha incorreta. Confira e tente novamente."); setPassword(""); return; }
     setBusy(true);
     try {
+      sessionStorage.setItem("luispp_pending_pin",password);
       const { error } = await supabase.auth.signInAnonymously();
-      if (error) throw error;
+      if (error) { sessionStorage.removeItem("luispp_pending_pin"); throw error; }
       setNotice("Validando seu espaço…"); setPassword("");
     } catch (e) { setError("Não foi possível abrir seu espaço. " + (e.message || "Confira se o acesso anônimo está habilitado no Supabase.")); }
     finally { setBusy(false); }
@@ -684,7 +694,7 @@ function App() {
 {editRecord.kind==="notice"&&<><label className="edit-wide">Título<input required value={editForm.title||""} onChange={e=>setEditForm(v=>({...v,title:e.target.value}))}/></label><label>Tipo<select value={editForm.kind||"Anotação"} onChange={e=>setEditForm(v=>({...v,kind:e.target.value}))}>{["Aviso urgente","Lembrete","Anotação"].map(x=><option key={x}>{x}</option>)}</select></label><label>Matéria<select value={editForm.subject||""} onChange={e=>setEditForm(v=>({...v,subject:e.target.value}))}><option value="">Geral</option>{subjects.map(x=><option key={x}>{x}</option>)}</select></label><label>Data<input type="date" value={editForm.due_date||""} onChange={e=>setEditForm(v=>({...v,due_date:e.target.value}))}/></label><label className="edit-check"><input type="checkbox" checked={!!editForm.pinned} onChange={e=>setEditForm(v=>({...v,pinned:e.target.checked}))}/> Fixar no topo</label><label className="edit-wide">Descrição<textarea rows="5" value={editForm.body||""} onChange={e=>setEditForm(v=>({...v,body:e.target.value}))}/></label></>}
 <div className="edit-modal-actions"><button type="button" className="secondary" onClick={()=>setEditRecord(null)} disabled={editSaving}>Cancelar</button><button type="submit" className="primary" disabled={editSaving}>{editSaving?"Salvando…":"Salvar alterações"}</button></div></form></section></div>:null;
 
-  return <div className="app"><aside className="sidebar"><button className={active==="Início"?"nav active":"nav"} onClick={()=>setActive("Início")}><BookOpen size={18}/> Visão geral</button><button className={active==="Busca"?"nav active":"nav"} onClick={()=>setActive("Busca")}><Search size={18}/> Buscar em tudo</button><button className={active==="Todas"?"nav active":"nav"} onClick={()=>setActive("Todas")}><FolderOpen size={18}/> Biblioteca de arquivos <span>{docs.filter(d=>d.semester===activeSemester).length}</span></button><button className={active==="Notas"?"nav active notes-nav":"nav notes-nav"} onClick={()=>setActive("Notas")}><GraduationCap size={18}/> Notas e médias <ChevronRight size={15}/></button><button className={active==="Planejamento"?"nav active planner-nav":"nav planner-nav"} onClick={()=>setActive("Planejamento")}><CalendarCheck size={18}/> Planejamento geral <ChevronRight size={15}/></button><button className={active==="Mural"?"nav active":"nav"} onClick={()=>setActive("Mural")}><StickyNote size={18}/> Mural acadêmico <ChevronRight size={15}/></button><button className={active==="Configurações"?"nav active settings-nav":"nav settings-nav"} onClick={()=>setActive("Configurações")}><Settings size={18}/> Configurações <ChevronRight size={15}/></button><div className="side-heading"><span>MINHAS MATÉRIAS</span><button type="button" onClick={()=>setAdding(!adding)} title="Adicionar matéria" aria-label="Adicionar matéria"><Plus size={18}/></button></div>{adding&&<form className="subject-form" onSubmit={addSubject}><input autoFocus value={newSubject} onChange={e=>setNewSubject(e.target.value)} placeholder="Nome da matéria"/><button aria-label="Salvar matéria"><Plus size={15}/></button></form>}<div className="subject-list">{subjects.map(s=><div className="subject-list-item" key={s}><button className={active===s?"nav active":"nav"} onClick={()=>setActive(s)}><BookOpen size={16}/><span className="subject-name">{s}</span><span>{docs.filter(d=>d.semester===activeSemester && d.subject===s).length}</span></button><button type="button" className="subject-delete-button" title={"Remover matéria " + s} aria-label={"Remover matéria " + s} onClick={()=>deleteSubject(s)}><Trash2 size={14}/></button></div>)}</div><div className="side-bottom"><button className="nav logout" onClick={async()=>{await supabase.auth.signOut();setActive("Todas");}}><LogOut size={17}/> Sair</button></div></aside><main className="content"><div className="topbar"><div className="page-brand"><div className="brand-mark"><BookOpen size={23}/></div><div><b>Luis<span>.pp</span></b><small>ESPAÇO ACADÊMICO</small></div></div><div className="semester-picker top-semester-picker"><CalendarDays size={17}/><select aria-label="Selecionar semestre" value={activeSemester} onChange={e=>{setActiveSemester(e.target.value);setActive("Todas");setQuery("");}}>{semesters.map(s=><option key={s} value={s}>{s}</option>)}</select><button title="Adicionar semestre" onClick={()=>setAddingSemester(!addingSemester)}><Plus size={16}/></button></div><form className="global-search-box" onSubmit={e=>{e.preventDefault();setActive("Busca");}}><Search size={17}/><input aria-label="Buscar em todo o Luis.pp" placeholder="Buscar em tudo..." value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit" aria-label="Pesquisar">Buscar</button></form><button type="button" className="topbar-settings-button" title="Configurações" aria-label="Configurações" onClick={()=>setActive("Configurações")}><Settings size={18}/></button></div><nav className="mobile-subjects" aria-label="Atalhos de matérias"><button className={active==="Início"?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive("Início")}>Início</button><button className={active==="Busca"?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive("Busca")}>Buscar</button><button className={active==="Todas"?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive("Todas")}>Biblioteca</button>{subjects.map(subject=><button key={subject} className={active===subject?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive(subject)}>{subject}</button>)}</nav>{active === "Início" ? <AcademicHome semester={activeSemester} subjects={subjects} docs={docs} plannerItems={plannerItems} notices={noticeItems} onNavigate={setActive} onOpenPlanner={globalSearchOpenPlanner}/> : active === "Busca" ? <GlobalSearchResults query={query} semester={activeSemester} docs={docs} subjects={subjects} plannerItems={plannerItems} notices={noticeItems} onNavigate={globalSearchNavigate} onOpenPlanner={globalSearchOpenPlanner}/> : active === "Relatório" ? <AcademicReport semester={activeSemester} subjects={subjects} docs={docs} plannerItems={plannerItems} notices={noticeItems} onPrint={()=>window.print()}/> : active === "Guia" ? <UserGuide onNavigate={setActive}/> : active === "Configurações" ? <section className="settings-page">
+  return <div className="app"><aside className="sidebar"><button className={active==="Início"?"nav active":"nav"} onClick={()=>setActive("Início")}><BookOpen size={18}/> Visão geral</button><button className={active==="Busca"?"nav active":"nav"} onClick={()=>setActive("Busca")}><Search size={18}/> Buscar em tudo</button><button className={active==="Notificações"?"nav active":"nav"} onClick={()=>setActive("Notificações")}><Bell size={18}/> Notificações</button><button className={active==="Todas"?"nav active":"nav"} onClick={()=>setActive("Todas")}><FolderOpen size={18}/> Biblioteca de arquivos <span>{docs.filter(d=>d.semester===activeSemester).length}</span></button><button className={active==="Notas"?"nav active notes-nav":"nav notes-nav"} onClick={()=>setActive("Notas")}><GraduationCap size={18}/> Notas e médias <ChevronRight size={15}/></button><button className={active==="Planejamento"?"nav active planner-nav":"nav planner-nav"} onClick={()=>setActive("Planejamento")}><CalendarCheck size={18}/> Planejamento geral <ChevronRight size={15}/></button><button className={active==="Mural"?"nav active":"nav"} onClick={()=>setActive("Mural")}><StickyNote size={18}/> Mural acadêmico <ChevronRight size={15}/></button><button className={active==="Configurações"?"nav active settings-nav":"nav settings-nav"} onClick={()=>setActive("Configurações")}><Settings size={18}/> Configurações <ChevronRight size={15}/></button><div className="side-heading"><span>MINHAS MATÉRIAS</span><button type="button" onClick={()=>setAdding(!adding)} title="Adicionar matéria" aria-label="Adicionar matéria"><Plus size={18}/></button></div>{adding&&<form className="subject-form" onSubmit={addSubject}><input autoFocus value={newSubject} onChange={e=>setNewSubject(e.target.value)} placeholder="Nome da matéria"/><button aria-label="Salvar matéria"><Plus size={15}/></button></form>}<div className="subject-list">{subjects.map(s=><div className="subject-list-item" key={s}><button className={active===s?"nav active":"nav"} onClick={()=>setActive(s)}><BookOpen size={16}/><span className="subject-name">{s}</span><span>{docs.filter(d=>d.semester===activeSemester && d.subject===s).length}</span></button><button type="button" className="subject-delete-button" title={"Remover matéria " + s} aria-label={"Remover matéria " + s} onClick={()=>deleteSubject(s)}><Trash2 size={14}/></button></div>)}</div><div className="side-bottom"><button className="nav logout" onClick={async()=>{await supabase.auth.signOut();setActive("Todas");}}><LogOut size={17}/> Sair</button></div></aside><main className="content"><div className="topbar"><div className="page-brand"><div className="brand-mark"><BookOpen size={23}/></div><div><b>Luis<span>.pp</span></b><small>ESPAÇO ACADÊMICO</small></div></div><div className={"workspace-status "+(workspaceReady&&isOnline?"online":"offline")} title={workspaceReady&&isOnline?"Conectado ao espaço compartilhado":"Verifique sua conexão com a internet"}><span></span>{workspaceReady&&isOnline?"Conectado":isOnline?"Conectando…":"Sem internet"}</div><div className="semester-picker top-semester-picker"><CalendarDays size={17}/><select aria-label="Selecionar semestre" value={activeSemester} onChange={e=>{setActiveSemester(e.target.value);setActive("Todas");setQuery("");}}>{semesters.map(s=><option key={s} value={s}>{s}</option>)}</select><button title="Adicionar semestre" onClick={()=>setAddingSemester(!addingSemester)}><Plus size={16}/></button></div><form className="global-search-box" onSubmit={e=>{e.preventDefault();setActive("Busca");}}><Search size={17}/><input aria-label="Buscar em todo o Luis.pp" placeholder="Buscar em tudo..." value={query} onChange={e=>setQuery(e.target.value)}/><button type="submit" aria-label="Pesquisar">Buscar</button></form><button type="button" className="topbar-settings-button" title="Configurações" aria-label="Configurações" onClick={()=>setActive("Configurações")}><Settings size={18}/></button></div><nav className="mobile-subjects" aria-label="Atalhos de matérias"><button className={active==="Início"?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive("Início")}>Início</button><button className={active==="Busca"?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive("Busca")}>Buscar</button><button className={active==="Notificações"?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive("Notificações")}>Avisos</button><button className={active==="Todas"?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive("Todas")}>Biblioteca</button>{subjects.map(subject=><button key={subject} className={active===subject?"mobile-subject-chip selected":"mobile-subject-chip"} onClick={()=>setActive(subject)}>{subject}</button>)}</nav>{active === "Início" ? <AcademicHome semester={activeSemester} subjects={subjects} docs={docs} plannerItems={plannerItems} notices={noticeItems} onNavigate={setActive} onOpenPlanner={globalSearchOpenPlanner}/> : active === "Busca" ? <GlobalSearchResults query={query} semester={activeSemester} docs={docs} subjects={subjects} plannerItems={plannerItems} notices={noticeItems} onNavigate={globalSearchNavigate} onOpenPlanner={globalSearchOpenPlanner}/> : active === "Notificações" ? <NotificationCenter plannerItems={plannerItems} notices={noticeItems} pushStatus={pushStatus} onNavigate={setActive}/> : active === "Relatório" ? <AcademicReport semester={activeSemester} subjects={subjects} subjectDetails={subjectDetails} docs={docs} plannerItems={plannerItems} notices={noticeItems} onPrint={()=>window.print()}/> : active === "Guia" ? <UserGuide onNavigate={setActive}/> : active === "Configurações" ? <section className="settings-page">
     <div className="planner-heading"><span className="eyebrow">PREFERÊNCIAS DO ESPAÇO</span><h1>Configurações</h1><p>Gerencie o aplicativo, o código de acesso, as notificações e seus planejamentos arquivados.</p></div>
     {(error||notice)&&<div className={error?"notice":"notice success-notice"}><span>{error||notice}</span><button type="button" onClick={()=>{setError("");setNotice("");}}><X size={16}/></button></div>}
     <div className="settings-actions">
