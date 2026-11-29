@@ -563,11 +563,14 @@ useEffect(() => {
     setAttendanceRecordUnits(String(config.unitsPerDay));
   };
   const addAttendanceSchedule = async () => {
-    const day = Number(attendanceDay);
-    const schedule = [...attendanceConfig.schedule.filter(x => Number(x.day) !== day), { day, start: attendanceStart, end: attendanceEnd }].sort((a,b) => a.day-b.day);
+    const schedule = [...attendanceConfig.schedule, { id: crypto.randomUUID(), day: Number(attendanceDay), start: attendanceStart, end: attendanceEnd }]
+      .sort((a,b) => Number(a.day)-Number(b.day) || String(a.start).localeCompare(String(b.start)));
     await persistAttendanceData({ ...attendanceData, config: { ...attendanceConfig, schedule } });
   };
-  const removeAttendanceSchedule = async (day) => persistAttendanceData({ ...attendanceData, config: { ...attendanceConfig, schedule: attendanceConfig.schedule.filter(x => Number(x.day) !== Number(day)) } });
+  const removeAttendanceSchedule = async (idOrIndex) => {
+    const schedule = attendanceConfig.schedule.filter((item,index) => typeof idOrIndex === "number" ? index !== idOrIndex : item.id !== idOrIndex);
+    await persistAttendanceData({ ...attendanceData, config: { ...attendanceConfig, schedule } });
+  };
   const addAttendanceRecord = async (e) => {
     e.preventDefault();
     const units = Math.max(1, Math.min(attendanceConfig.unitsPerDay, Number(attendanceRecordUnits) || 1));
