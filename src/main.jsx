@@ -20,7 +20,7 @@ function localDateKey(date = new Date()) { return [date.getFullYear(), String(da
 function readPageState() {
   const params = new URLSearchParams(window.location.search);
   return {
-    active: params.get("pagina") || "Todas",
+    active: params.get("pagina") || "Início",
     semester: params.get("semestre") || "2026.1",
     query: params.get("busca") || ""
   };
@@ -55,7 +55,7 @@ function App() {
   const [teacherSaving, setTeacherSaving] = useState(false);
   const [teacherEditing, setTeacherEditing] = useState(false);
   const [docs, setDocs] = useState([]);
-  const [active, setActive] = useState("Início");
+  const [active, setActive] = useState(() => readPageState().active);
   const [backupBusy,setBackupBusy]=useState(false);
   const backupInputRef=React.useRef(null);
   const [query, setQuery] = useState(() => readPageState().query);
