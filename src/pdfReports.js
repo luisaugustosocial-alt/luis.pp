@@ -73,9 +73,9 @@ export function downloadTranscript({ semester, subjects, subjectDetails }) {
 }
 export function downloadTimetable({ semester, timetable, days }) {
   const sorted=days.map(day=>({day,items:timetable.filter(x=>x.day===day&&x.subject).sort((a,b)=>(a.start||"").localeCompare(b.start||""))}));
-  const subjects=[...new Map(timetable.filter(x=>x.subject).map(x=>[x.subject,{name:x.subject,teacher:x.teacher||"Não informado"}])).values()];
+  const subjects=[...new Map(timetable.filter(x=>x.subject).map(x=>[x.subject,{name:x.subject,teacher:x.teacher||"Não informado",room:x.room||""}])).values()];
   const count=Math.max(1,...sorted.map(x=>x.items.length));
-  const body=Array.from({length:count},(_,i)=>[(i+1)+"ª aula",...sorted.map(col=>{const item=col.items[i];return item?item.subject+"\n"+item.start+" – "+item.end+"\nProfessor(a): "+(item.teacher||"Não informado"):"—";})]);
+  const body=Array.from({length:count},(_,i)=>[(i+1)+"ª aula",...sorted.map(col=>{const item=col.items[i];return item?item.subject+"\n"+item.start+" – "+item.end+"\nProfessor(a): "+(item.teacher||"Não informado")+(item.room?"\n"+item.room:""):"—";})]);
   const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a3"});
   const pageW=doc.internal.pageSize.getWidth();
   doc.setFillColor(...BLUE);doc.rect(0,0,pageW,8,"F");
@@ -86,7 +86,7 @@ export function downloadTimetable({ semester, timetable, days }) {
   let y=doc.lastAutoTable.finalY+12;
   if(y>doc.internal.pageSize.getHeight()-55){doc.addPage();y=20;}
   doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...DARK);doc.text("Matérias e professores",16,y);
-  autoTable(doc,{startY:y+5,head:[["Matéria","Professor(a)"]],body:subjects.map(x=>[x.name,x.teacher]),theme:"grid",margin:{left:16,right:16,bottom:18},styles:{font:"helvetica",fontSize:10,textColor:INK,cellPadding:3,lineColor:[205,215,232],lineWidth:.2},headStyles:{fillColor:BLUE,textColor:[255,255,255],fontStyle:"bold"}});
+  autoTable(doc,{startY:y+5,head:[["Matéria","Professor(a)","Sala / laboratório"]],body:subjects.map(x=>[x.name,x.teacher,x.room]),theme:"grid",margin:{left:16,right:16,bottom:18},styles:{font:"helvetica",fontSize:10,textColor:INK,cellPadding:3,lineColor:[205,215,232],lineWidth:.2},headStyles:{fillColor:BLUE,textColor:[255,255,255],fontStyle:"bold"}});
   const pages=doc.getNumberOfPages();
   for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(80,88,102);doc.text("Luis.pp · Espaço acadêmico",16,doc.internal.pageSize.getHeight()-7);doc.text("Página "+i+" de "+pages,pageW-16,doc.internal.pageSize.getHeight()-7,{align:"right"});}
   doc.save("meu-horario-luis-pp-"+semester+".pdf");
