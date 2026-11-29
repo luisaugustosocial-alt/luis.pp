@@ -971,3 +971,12 @@ body,.app,.content{overscroll-behavior-y:contain}
   body:has(.discipline-page) .grade-panel .activity-form,body:has(.discipline-page) .grade-panel .grade-row-actions,body:has(.discipline-page) .grade-panel .grade-pdf-button{display:none!important}
   .toast-success{display:none!important}
 }
+
+.timetable-day-card{padding:16px;display:grid;gap:12px}
+.timetable-day-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.timetable-day-heading h2{margin:0;color:#102b63;font-size:15px}
+.timetable-add-slot{display:flex;align-items:center;gap:6px;padding:8px 11px;font-size:11px}
+.timetable-slot{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(110px,.8fr)) 36px;gap:12px;align-items:end;padding-top:12px;border-top:1px solid #e7edf7}
+.timetable-remove-slot{width:34px;height:38px;border:0;border-radius:10px;background:#fff0f1;color:#b52e42}
+@media(max-width:700px){.timetable-day-heading{align-items:flex-start;flex-wrap:wrap}.timetable-slot{grid-template-columns:1fr 1fr;gap:9px}.timetable-slot label:first-child{grid-column:1/-1}.timetable-remove-slot{width:100%;grid-column:1/-1}}
+@media print{.timetable-add-slot,.timetable-remove-slot{display:none!important}.timetable-day-card{break-inside:avoid;box-shadow:none!important;border:1px solid #bbb!important}}
