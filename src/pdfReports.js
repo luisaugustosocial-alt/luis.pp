@@ -72,17 +72,24 @@ export function downloadTranscript({ semester, subjects, subjectDetails }) {
   finish(doc, "boletim-geral-luis-pp-" + semester + ".pdf");
 }
 export function downloadTimetable({ semester, timetable, days }) {
-  const sorted = days.map(day => ({ day, items: timetable.filter(x => x.day === day && x.subject).sort((a,b) => (a.start || "").localeCompare(b.start || "")) }));
-  const subjects = [...new Map(timetable.filter(x=>x.subject).map(x=>[x.subject,{name:x.subject,teacher:x.teacher||"Não informado"}])).values()];
-  const count = Math.max(1, ...sorted.map(x => x.items.length));
-  const body = Array.from({ length: count }, (_,i) => [ (i+1) + "ª aula", ...sorted.map(col => { const item = col.items[i]; return item ? item.subject + "\nProfessor(a): " + (item.teacher || "Não informado") + "\n" + item.start + " – " + item.end : "—"; }) ]);
-  const doc = makeDoc("Meu horário", "Quadro semanal de aulas · Semestre " + semester);
-  table(doc, [["Aula", ...days]], body, { startY: 43, margin: { left: 10, right: 10, bottom: 18 }, styles: { font: "helvetica", fontSize: 7.2, textColor: INK, cellPadding: 3, lineColor: [200,210,230], lineWidth: .25, overflow: "linebreak", valign: "middle" }, headStyles: { fillColor: BLUE, textColor: [255,255,255], fontStyle: "bold", halign: "center" }, columnStyles: { 0: { fillColor: [232,239,255], fontStyle: "bold", cellWidth: 17 } } });
-  let infoY = doc.lastAutoTable.finalY + 12;
-  if (infoY > 255) { doc.addPage(); infoY = 22; }
-  doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...DARK); doc.text("Matérias e professores", 16, infoY);
-  autoTable(doc, { startY: infoY + 4, head: [["Matéria", "Professor(a)"]], body: subjects.map(x=>[x.name,x.teacher]), theme: "grid", margin: { left: 16, right: 16, bottom: 18 }, styles: { font: "helvetica", fontSize: 9, textColor: INK, cellPadding: 3, lineColor: [205,215,232], lineWidth: .2 }, headStyles: { fillColor: BLUE, textColor: [255,255,255], fontStyle: "bold" }, alternateRowStyles: { fillColor: [242,246,255] } });
-  finish(doc, "meu-horario-luis-pp-" + semester + ".pdf");
+  const sorted=days.map(day=>({day,items:timetable.filter(x=>x.day===day&&x.subject).sort((a,b)=>(a.start||"").localeCompare(b.start||""))}));
+  const subjects=[...new Map(timetable.filter(x=>x.subject).map(x=>[x.subject,{name:x.subject,teacher:x.teacher||"Não informado"}])).values()];
+  const count=Math.max(1,...sorted.map(x=>x.items.length));
+  const body=Array.from({length:count},(_,i)=>[(i+1)+"ª aula",...sorted.map(col=>{const item=col.items[i];return item?item.subject+"\n"+item.start+" – "+item.end+"\nProfessor(a): "+(item.teacher||"Não informado"):"—";})]);
+  const doc=new jsPDF({orientation:"landscape",unit:"mm",format:"a3"});
+  const pageW=doc.internal.pageSize.getWidth();
+  doc.setFillColor(...BLUE);doc.rect(0,0,pageW,8,"F");
+  doc.setFont("helvetica","bold");doc.setFontSize(20);doc.setTextColor(...DARK);doc.text("Meu horário",16,23);
+  doc.setFont("helvetica","normal");doc.setFontSize(11);doc.setTextColor(65,75,95);doc.text("Quadro semanal de aulas · Semestre "+semester,16,31);
+  doc.setDrawColor(...BLUE);doc.setLineWidth(.6);doc.line(16,36,pageW-16,36);
+  autoTable(doc,{startY:43,head:[["Aula",...days]],body,theme:"grid",margin:{left:12,right:12,bottom:18},styles:{font:"helvetica",fontSize:9,textColor:INK,cellPadding:4,lineColor:[200,210,230],lineWidth:.25,overflow:"linebreak",valign:"middle",halign:"center"},headStyles:{fillColor:BLUE,textColor:[255,255,255],fontStyle:"bold",halign:"center"},columnStyles:{0:{fillColor:[232,239,255],fontStyle:"bold",cellWidth:22}},alternateRowStyles:{fillColor:[247,249,255]}});
+  let y=doc.lastAutoTable.finalY+12;
+  if(y>doc.internal.pageSize.getHeight()-55){doc.addPage();y=20;}
+  doc.setFont("helvetica","bold");doc.setFontSize(13);doc.setTextColor(...DARK);doc.text("Matérias e professores",16,y);
+  autoTable(doc,{startY:y+5,head:[["Matéria","Professor(a)"]],body:subjects.map(x=>[x.name,x.teacher]),theme:"grid",margin:{left:16,right:16,bottom:18},styles:{font:"helvetica",fontSize:10,textColor:INK,cellPadding:3,lineColor:[205,215,232],lineWidth:.2},headStyles:{fillColor:BLUE,textColor:[255,255,255],fontStyle:"bold"}});
+  const pages=doc.getNumberOfPages();
+  for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(80,88,102);doc.text("Luis.pp · Espaço acadêmico",16,doc.internal.pageSize.getHeight()-7);doc.text("Página "+i+" de "+pages,pageW-16,doc.internal.pageSize.getHeight()-7,{align:"right"});}
+  doc.save("meu-horario-luis-pp-"+semester+".pdf");
 }
 
 export function downloadSubjectGrades({ semester, subject, teacher, columns, finalGrade }) {
