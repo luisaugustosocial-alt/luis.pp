@@ -980,3 +980,31 @@ body,.app,.content{overscroll-behavior-y:contain}
 .timetable-remove-slot{width:34px;height:38px;border:0;border-radius:10px;background:#fff0f1;color:#b52e42}
 @media(max-width:700px){.timetable-day-heading{align-items:flex-start;flex-wrap:wrap}.timetable-slot{grid-template-columns:1fr 1fr;gap:9px}.timetable-slot label:first-child{grid-column:1/-1}.timetable-remove-slot{width:100%;grid-column:1/-1}}
 @media print{.timetable-add-slot,.timetable-remove-slot{display:none!important}.timetable-day-card{break-inside:avoid;box-shadow:none!important;border:1px solid #bbb!important}}
+
+/* Grade semanal em formato de tabela de horário escolar */
+.timetable-summary{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border:1px solid #dbe5f5;border-radius:13px;background:#f4f7ff;color:#17366f;font-size:13px}
+.timetable-grid-wrap{width:100%;overflow-x:auto;border:1px solid #d9e2f0;border-radius:14px;background:#fff}
+.timetable-grid{width:100%;min-width:760px;border-collapse:collapse;table-layout:fixed;color:#183568}
+.timetable-grid th,.timetable-grid td{border:1px solid #d9e2f0;padding:13px 10px;text-align:center;vertical-align:middle}
+.timetable-grid thead th{background:#eaf0ff;font-size:12px;font-weight:800}
+.timetable-grid tbody th{width:54px;background:#f4f7fc;font-size:12px}
+.timetable-grid td{height:82px;font-size:12px}
+.timetable-grid td b,.timetable-grid td span{display:block}
+.timetable-grid td b{margin-bottom:6px}
+.timetable-grid td span{color:#536887;font-size:11px;white-space:nowrap}
+.timetable-empty-day{margin:0;color:#74839b;font-size:12px}
+.timetable-day-card{padding:16px;display:grid;gap:12px}
+.timetable-day-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.timetable-day-heading h2{margin:0;color:#102b63;font-size:15px}
+.timetable-add-slot{display:flex;align-items:center;gap:6px;padding:8px 11px;font-size:11px}
+.timetable-slot{display:grid;grid-template-columns:minmax(180px,2fr) repeat(2,minmax(110px,.8fr)) 36px;gap:12px;align-items:end;padding-top:12px;border-top:1px solid #e7edf7}
+.timetable-remove-slot{width:34px;height:38px;border:0;border-radius:10px;background:#fff0f1;color:#b52e42}
+@media(max-width:700px){.timetable-day-heading{align-items:flex-start;flex-wrap:wrap}.timetable-slot{grid-template-columns:1fr 1fr;gap:9px}.timetable-slot label:first-child{grid-column:1/-1}.timetable-remove-slot{width:100%;grid-column:1/-1}}
+@media print{
+ body:has(.print-timetable) .sidebar,body:has(.print-timetable) .topbar,body:has(.print-timetable) .mobile-subjects{display:none!important}
+ body:has(.print-timetable) .content{margin:0!important;padding:0!important;width:100%!important}
+ body:has(.print-timetable) .content>*:not(.print-timetable){display:none!important}
+ body:has(.print-timetable) .timetable-actions{display:none!important}
+ body:has(.print-timetable) .timetable-grid{min-width:0!important}
+ body:has(.print-timetable) .timetable-grid th,body:has(.print-timetable) .timetable-grid td{color:#000!important;border-color:#555!important}
+}
