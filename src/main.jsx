@@ -221,6 +221,7 @@ useEffect(() => {
       const { error } = await supabase.rpc("join_workspace", { p_pin: pin || null });
       if (cancelled) return;
       if (error) {
+        sessionStorage.removeItem("luispp_pending_pin");
         setWorkspaceReady(false);
         setError("Não consegui validar o acesso ao espaço compartilhado: " + error.message);
         await supabase.auth.signOut();
@@ -495,7 +496,7 @@ useEffect(() => {
 
   const emptyGradeData = { columns: [] };
   useEffect(() => {
-    if (active === "Todas" || active === "Notas" || active === "Planejamento" || active === "Mural" || active === "Configurações" || !workspaceReady || !supabase) { setGradeData(emptyGradeData); setAttendanceData({records:[]}); return; }
+    if (["Todas","Início","Busca","Notificações","Relatório","Guia","Notas","Planejamento","Mural","Configurações"].includes(active) || !workspaceReady || !supabase) { setGradeData(emptyGradeData); setAttendanceData({records:[]}); return; }
     let cancelled = false; setGradeLoading(true);
     (async () => {
       const { data, error } = await supabase.from("subjects").select("grade_data,attendance_data,teacher_name").eq("name", active).eq("semester", activeSemester).eq("user_id", WORKSPACE_OWNER_ID).maybeSingle();
