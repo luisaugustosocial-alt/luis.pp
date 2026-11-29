@@ -1096,3 +1096,38 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 }
 .subject-list .nav span:last-child:not(.subject-name) { flex: 0 0 auto; }
 .subject-delete-button { flex: 0 0 32px; }
+
+/* Ajustes responsivos do horário e dos cartões de matérias */
+.timetable-export-content{min-width:0;width:100%;display:grid;gap:14px}
+.timetable-teacher-list{min-width:0}
+.timetable-teacher-list ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.timetable-teacher-list li{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.82);line-height:1.45;overflow-wrap:anywhere}
+.timetable-teacher-list li b,.timetable-teacher-list li span{display:block;max-width:100%;overflow-wrap:anywhere}
+.timetable-mobile-days{display:none}
+@media(max-width:700px){
+ .notes-subject-grid{grid-template-columns:minmax(0,1fr)!important;gap:13px}
+ .notes-subject-manage{width:100%;min-width:0;gap:8px}
+ .notes-subject-manage .notes-subject-card{width:0;flex:1 1 0;min-width:0;padding:15px 12px;gap:10px}
+ .notes-card-copy{min-width:0;flex:1 1 0;overflow-wrap:anywhere;word-break:normal}
+ .notes-card-copy b,.notes-card-copy em,.notes-card-copy small{max-width:100%;overflow-wrap:anywhere;word-break:normal}
+ .notes-card-icon{flex:0 0 38px;width:38px;height:38px}
+ .notes-subject-remove{flex:0 0 48px;width:48px;min-width:48px}
+ .timetable-actions{display:grid;grid-template-columns:1fr;width:100%}
+ .timetable-actions button{width:100%;justify-content:center}
+ .timetable-grid-wrap{display:none}
+ .timetable-mobile-days{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+ .timetable-mobile-day{min-width:0;padding:14px;border:1px solid var(--line);border-radius:15px;background:#fff;display:grid;gap:10px}
+ .timetable-mobile-day h3{margin:0;padding-bottom:8px;border-bottom:1px solid var(--line);font-size:14px}
+ .timetable-mobile-slot{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;padding:10px;border-radius:10px;background:var(--paper);overflow-wrap:anywhere}
+ .timetable-mobile-slot b,.timetable-mobile-slot span,.timetable-mobile-slot small{display:block;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+ .timetable-teacher-list ul{grid-template-columns:minmax(0,1fr);gap:8px}
+ .timetable-teacher-list li{width:100%;box-sizing:border-box}
+ .timetable-export-content .timetable-mobile-days{display:none!important}
+ .timetable-export-content .timetable-grid-wrap{display:block!important;overflow:visible!important}
+ .timetable-export-content .timetable-grid{min-width:1400px!important;width:1400px!important}
+}
+@media(max-width:380px){
+ .notes-subject-card{gap:8px!important;padding-inline:9px!important}
+ .notes-card-icon{flex-basis:34px!important;width:34px!important;height:34px!important}
+ .notes-subject-remove{flex-basis:42px!important;width:42px!important;min-width:42px!important}
+}
