@@ -1,5 +1,5 @@
-import React from "react";
-import { BookOpen, CalendarCheck, Clock3, FileText, GraduationCap, Search, StickyNote, ArrowRight, Printer, HelpCircle, Save } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { BookOpen, CalendarCheck, Clock3, FileText, GraduationCap, Search, StickyNote, ArrowRight, Printer, HelpCircle, Save, Plus, X, Pencil, Download } from "lucide-react";
 
 const dateKey = (date=new Date()) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const dateLabel = value => value ? new Date(value+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}) : "";
@@ -91,21 +91,34 @@ export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate})
 
 export function TimetablePage({semester,timetable,subjects,onChange,onSave,saving,onPrint}) {
   const days=["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"];
-  const update=(id,field,value)=>onChange(prev=>prev.map(x=>x.id===id?{...x,[field]:value}:x));
-  const addSlot=day=>onChange(prev=>[...prev,{id:crypto.randomUUID(),day,subject:"",start:"08:00",end:"09:40"}]);
-  const removeSlot=id=>onChange(prev=>prev.filter(x=>x.id!==id));
-  return <section className="timetable-page print-timetable">
-    <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>Meu horário</h1><p>Organize uma ou mais aulas em cada dia da semana. As alterações ficam salvas no seu espaço e aparecem nos outros dispositivos.</p></div>
-    <div className="timetable-list">{days.map(day=><article className="timetable-day-card panel" key={day}>
-      <div className="timetable-day-heading"><h2>{day}</h2><button type="button" className="secondary timetable-add-slot" onClick={()=>addSlot(day)}><Plus size={14}/> Adicionar horário</button></div>
-      {(timetable.filter(x=>x.day===day).length?timetable.filter(x=>x.day===day):[{id:"empty-"+day,day,subject:"",start:"08:00",end:"09:40",placeholder:true}]).map(row=><div className="timetable-slot" key={row.id}>
-        <label>Matéria<select value={row.subject||""} onChange={e=>update(row.id,"subject",e.target.value)} disabled={row.placeholder}><option value="">Selecione a matéria</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-        <label>Início<input type="time" value={row.start||"08:00"} onChange={e=>update(row.id,"start",e.target.value)} disabled={row.placeholder}/></label>
-        <label>Término<input type="time" value={row.end||"09:40"} onChange={e=>update(row.id,"end",e.target.value)} disabled={row.placeholder}/></label>
-        {!row.placeholder&&<button type="button" className="timetable-remove-slot" onClick={()=>removeSlot(row.id)} aria-label={"Remover horário de "+day}><X size={15}/></button>}
-      </div>)}
-    </article>)}</div>
-    <div className="timetable-actions"><button type="button" className="primary" onClick={onSave} disabled={saving}><Save size={16}/>{saving?"Salvando…":"Salvar horário"}</button><button type="button" className="secondary" onClick={onPrint}><Printer size={16}/> Gerar PDF do horário</button></div>
+  const [showTable,setShowTable]=useState(()=>Array.isArray(timetable)&&timetable.some(x=>x.subject));
+  const visibleRows=(timetable||[]).filter(x=>x.subject||x.start!=="08:00"||x.end!=="09:40");
+  useEffect(()=>{if(visibleRows.length)setShowTable(true);},[visibleRows.length]);
+  const addSlot=day=>{onChange(prev=>[...(prev||[]),{id:globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random(),day,subject:"",start:"08:00",end:"09:40"}]);setShowTable(false);};
+  const update=(id,field,value)=>onChange(prev=>(prev||[]).map(x=>x.id===id?{...x,[field]:value}:x));
+  const removeSlot=id=>onChange(prev=>(prev||[]).filter(x=>x.id!==id));
+  const save=async()=>{const ok=await onSave();if(ok)setShowTable(true);};
+  const count=visibleRows.filter(x=>x.subject).length;
+  const sorted=days.map(day=>({day,items:visibleRows.filter(x=>x.day===day&&x.subject).sort((a,b)=>(a.start||"").localeCompare(b.start||""))}));
+  return <section className={"timetable-page "+(showTable?"print-timetable":"")}>
+    <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>{showTable?"Meu horário":"Criar meu horário"}</h1><p>{showTable?"Confira sua grade semanal com todas as aulas e horários.":"Adicione quantas matérias e aulas precisar em cada dia. Você pode cadastrar várias aulas no mesmo dia."}</p></div>
+    {!showTable ? <>
+      <div className="timetable-list">{days.map(day=><article className="timetable-day-card panel" key={day}>
+        <div className="timetable-day-heading"><h2>{day}</h2><button type="button" className="secondary timetable-add-slot" onClick={()=>addSlot(day)}><Plus size={14}/> Adicionar matéria</button></div>
+        {visibleRows.filter(x=>x.day===day).map(row=><div className="timetable-slot" key={row.id}>
+          <label>Matéria<select value={row.subject||""} onChange={e=>update(row.id,"subject",e.target.value)}><option value="">Selecione a matéria</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
+          <label>Início<input type="time" value={row.start||"08:00"} onChange={e=>update(row.id,"start",e.target.value)}/></label>
+          <label>Término<input type="time" value={row.end||"09:40"} onChange={e=>update(row.id,"end",e.target.value)}/></label>
+          <button type="button" className="timetable-remove-slot" onClick={()=>removeSlot(row.id)} aria-label={"Remover aula de "+day}><X size={15}/></button>
+        </div>)}
+        {!visibleRows.some(x=>x.day===day)&&<p className="timetable-empty-day">Nenhuma aula adicionada neste dia.</p>}
+      </article>)}</div>
+      <div className="timetable-actions"><button type="button" className="primary" onClick={save} disabled={saving||count===0}><Save size={16}/>{saving?"Salvando…":"Salvar horário"}</button></div>
+    </>:<>
+      <div className="timetable-summary"><b>{count} {count===1?"aula cadastrada":"aulas cadastradas"}</b><span>{semester}</span></div>
+      <div className="timetable-grid-wrap"><table className="timetable-grid"><thead><tr><th>Aula</th>{days.map(day=><th key={day}>{day}</th>)}</tr></thead><tbody>{Array.from({length:Math.max(1,...sorted.map(x=>x.items.length))},(_,i)=><tr key={i}><th>{i+1}ª</th>{sorted.map(col=>{const row=col.items[i];return <td key={col.day}>{row?<><b>{row.subject}</b><span>{row.start} – {row.end}</span></>:"—"}</td>})}</tr>)}</tbody></table></div>
+      <div className="timetable-actions"><button type="button" className="primary" onClick={onPrint}><Download size={16}/> Baixar horário em PDF</button><button type="button" className="secondary" onClick={()=>setShowTable(false)}><Pencil size={16}/> Editar horário</button></div>
+    </>}
   </section>;
 }
 
