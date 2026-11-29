@@ -555,7 +555,15 @@ useEffect(() => {
     const { error } = await supabase.from("subjects").upsert({ name: active, semester: activeSemester, user_id: WORKSPACE_OWNER_ID, attendance_data: next }, { onConflict: "user_id,semester,name" });
     setAttendanceSaving(false);
     if (error) setError("Não consegui salvar as frequências: " + error.message);
-    else { setAttendanceData(next); setNotice("Frequência salva automaticamente."); }
+    else {
+      setAttendanceData(next);
+      setSubjectDetails(prev => {
+        const index=prev.findIndex(row=>row.name===active && row.semester===activeSemester);
+        if(index>=0)return prev.map((row,i)=>i===index?{...row,attendance_data:next}:row);
+        return [...prev,{id:activeSemester+"-"+active,name:active,semester:activeSemester,attendance_data:next}];
+      });
+      setNotice("Frequência salva automaticamente.");
+    }
   };
   const saveAttendanceSettings = async () => {
     const config = { ...attendanceConfig, unitsPerDay: Math.max(1, Number(attendanceUnits) || 1), maxAbsences: Math.max(1, Number(attendanceMax) || 16) };
