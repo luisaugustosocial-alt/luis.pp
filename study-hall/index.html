@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#006B45" />
+    <meta name="description" content="Study Hall — seu espaço acadêmico pessoal." />
+    <meta name="application-name" content="Study Hall" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Study Hall" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/studyhall-icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/studyhall-icon.svg" />
+    <title>Study Hall — Espaço acadêmico</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("/sw.js").catch((error) => {
+            console.error("Não foi possível registrar o aplicativo offline:", error);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>
