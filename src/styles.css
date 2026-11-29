@@ -1056,3 +1056,43 @@ body,.app,.content{overscroll-behavior-y:contain}
 /* Visão geral: cinco atalhos, incluindo Meu horário. */
 @media(max-width:900px){.home-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:560px){.home-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Mobile touch polish: prevent the browser's blue text-selection flash on controls. */
+html,body,button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
+.semester-picker button,.top-semester-picker button,.side-heading button,
+.subject-form button,.planner-calendar-grid button,.planner-month-actions button,
+.notice button,.topbar-notification-button {
+  -webkit-tap-highlight-color: transparent;
+}
+button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
+.semester-picker button,.top-semester-picker button,.side-heading button,
+.subject-form button,.planner-calendar-grid button,.planner-month-actions button,
+.notice button,.topbar-notification-button {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Subject names must fit inside their own buttons on narrow screens. */
+.subject-list { min-width: 0; width: 100%; }
+.subject-list-item { min-width: 0; width: 100%; display: flex; align-items: center; gap: 6px; }
+.subject-list .nav {
+  min-width: 0 !important;
+  width: 100% !important;
+  max-width: 100%;
+  flex: 1 1 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.subject-list .nav .subject-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  flex: 1 1 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.subject-list .nav span:last-child:not(.subject-name) { flex: 0 0 auto; }
+.subject-delete-button { flex: 0 0 32px; }
