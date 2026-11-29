@@ -915,3 +915,59 @@ body,.app,.content{overscroll-behavior-y:contain}
 .workspace-status{display:flex;align-items:center;gap:7px;flex:none;padding:7px 10px;border:1px solid #dce5f4;border-radius:999px;background:#fff;color:#647795;font-size:10px;font-weight:800;white-space:nowrap}.workspace-status>span{width:7px;height:7px;border-radius:50%;background:#d69b27}.workspace-status.online{color:#16734f}.workspace-status.online>span{background:#1b9a68}.workspace-status.offline{color:#b23b4a}.workspace-status.offline>span{background:#d23d50}
 .notification-center{display:flex;flex-direction:column;gap:18px;min-width:0}.notification-device-status{display:flex;align-items:center;gap:12px;padding:15px;border:1px solid #ead8aa;border-radius:16px;background:#fffaf0}.notification-device-status.enabled{border-color:#c8e6d7;background:#f1fbf5}.notification-device-dot{width:10px;height:10px;flex:none;border-radius:50%;background:#d69b27}.notification-device-status.enabled .notification-device-dot{background:#1b9a68}.notification-device-status>div{display:grid;gap:4px;flex:1;min-width:0}.notification-device-status b{font-size:12px;color:#183568}.notification-device-status small{font-size:10px;color:#647795}.notification-device-status button{border:0;border-radius:10px;padding:9px 12px;background:#1746B8;color:white;font-size:10px;font-weight:800}
 @media(max-width:700px){.workspace-status{order:2;margin-left:auto}.notification-device-status{align-items:flex-start;flex-wrap:wrap}.notification-device-status>button{width:100%;min-height:40px}}
+
+
+/* Avisos de sucesso discretos no canto da tela */
+.toast-success{position:fixed;top:18px;right:18px;z-index:2000;display:flex;align-items:center;gap:10px;max-width:min(420px,calc(100vw - 28px));padding:13px 17px;border:1px solid #a7e7ca;border-radius:14px;background:#e4fff2;color:#126442;box-shadow:0 12px 34px rgba(15,90,60,.16);font-size:12px;font-weight:750;line-height:1.45;animation:toast-in .22s ease-out}
+.toast-success-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#20a36b}
+@keyframes toast-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+.topbar-notification-button{position:relative;display:grid;place-items:center;flex:none;width:40px;height:40px;border:1px solid #cbdcff;border-radius:13px;background:#eaf1ff;color:#1746B8;box-shadow:0 3px 0 #d7e3fb}
+.topbar-notification-button>span{position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#1746B8;border:1px solid white}
+.grade-panel-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.grade-pdf-button{white-space:nowrap}
+.transcript-settings-card select{display:block;margin-top:8px;max-width:180px;padding:8px 10px;border:1px solid #d5e0f2;border-radius:10px;background:white;color:#183568;font:inherit}
+.timetable-page,.academic-transcript{display:flex;flex-direction:column;gap:18px;min-width:0}
+.timetable-list{display:grid;gap:12px}
+.timetable-row{display:grid;grid-template-columns:minmax(150px,1.2fr) minmax(180px,2fr) repeat(2,minmax(110px,.8fr));gap:12px;align-items:end;padding:16px}
+.timetable-row label{display:grid;gap:6px;color:#183568;font-size:11px;font-weight:750}
+.timetable-row input:not([type=checkbox]),.timetable-row select{width:100%;min-width:0;padding:11px;border:1px solid #d5e0f2;border-radius:10px;background:#fff;color:#183568;font:inherit}
+.timetable-day-toggle{display:flex!important;align-items:center;gap:9px;min-height:42px}
+.timetable-day-toggle input{width:17px;height:17px;accent-color:#1746B8}
+.timetable-actions{display:flex;gap:10px;flex-wrap:wrap}
+.timetable-actions button{display:flex;align-items:center;gap:8px}
+.transcript-subject{break-inside:avoid}
+.transcript-table{width:100%;border-collapse:collapse;font-size:12px}
+.transcript-table th,.transcript-table td{padding:9px 10px;border:1px solid #dce5f4;text-align:left}
+.transcript-table th{background:#edf2ff;color:#102b63}
+.transcript-average{margin-top:10px;font-size:12px}
+@media(max-width:700px){
+  .topbar-notification-button{width:38px;height:38px}
+  .timetable-row{grid-template-columns:1fr 1fr;padding:13px}
+  .timetable-day-toggle{grid-column:1/-1}
+  .timetable-actions{display:grid;grid-template-columns:1fr}
+  .grade-panel-actions{justify-content:flex-start}
+  .grade-pdf-button{width:100%;justify-content:center}
+  .transcript-settings-card{align-items:flex-start}
+}
+/* A navegação inferior passa a ser rolável, sem comprimir os atalhos. */
+@media(max-width:1000px){
+  .sidebar{justify-content:flex-start!important;overflow-x:auto!important;overflow-y:hidden!important;gap:8px!important;scrollbar-width:none!important;-webkit-overflow-scrolling:touch}
+  .sidebar::-webkit-scrollbar{display:none}
+  .sidebar>.nav,.sidebar>.side-bottom{flex:0 0 82px!important;max-width:82px!important;min-width:82px!important}
+  .sidebar>.side-bottom{flex:0 0 72px!important;min-width:72px!important}
+}
+@media print{
+  body:has(.print-timetable) .sidebar,body:has(.print-timetable) .topbar,body:has(.print-timetable) .mobile-subjects{display:none!important}
+  body:has(.print-timetable) .content{margin:0!important;padding:0!important;width:100%!important}
+  body:has(.print-timetable) .content>*:not(.print-timetable){display:none!important}
+  body:has(.print-timetable) .timetable-actions{display:none!important}
+  body:has(.print-transcript) .sidebar,body:has(.print-transcript) .topbar,body:has(.print-transcript) .mobile-subjects{display:none!important}
+  body:has(.print-transcript) .content{margin:0!important;padding:0!important;width:100%!important}
+  body:has(.print-transcript) .content>*:not(.print-transcript){display:none!important}
+  body:has(.print-transcript) .report-toolbar button{display:none!important}
+  body:has(.discipline-page) .sidebar,body:has(.discipline-page) .topbar,body:has(.discipline-page) .mobile-subjects{display:none!important}
+  body:has(.discipline-page) .content{margin:0!important;padding:0!important;width:100%!important}
+  body:has(.discipline-page) .discipline-page>*:not(.grade-panel):not(.grade-summary){display:none!important}
+  body:has(.discipline-page) .grade-panel .activity-form,body:has(.discipline-page) .grade-panel .grade-row-actions,body:has(.discipline-page) .grade-panel .grade-pdf-button{display:none!important}
+  .toast-success{display:none!important}
+}
