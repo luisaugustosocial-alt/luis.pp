@@ -89,11 +89,11 @@ export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate})
 }
 
 
-export function TimetablePage({semester,timetable,subjects,onChange,onSave,saving,onPrint}) {
+export function TimetablePage({semester,timetable,subjects,onChange,onSave,saving,loaded,onPrint}) {
   const days=["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"];
   const [showTable,setShowTable]=useState(()=>Array.isArray(timetable)&&timetable.some(x=>x.subject));
   const visibleRows=(timetable||[]).filter(x=>x.subject||x.start!=="08:00"||x.end!=="09:40");
-  useEffect(()=>{if(visibleRows.length)setShowTable(true);},[visibleRows.length]);
+  useEffect(()=>{if(loaded)setShowTable(visibleRows.some(x=>x.subject));},[loaded,semester]);
   const addSlot=day=>{onChange(prev=>[...(prev||[]),{id:globalThis.crypto?.randomUUID?.()||String(Date.now())+Math.random(),day,subject:"",start:"08:00",end:"09:40"}]);setShowTable(false);};
   const update=(id,field,value)=>onChange(prev=>(prev||[]).map(x=>x.id===id?{...x,[field]:value}:x));
   const removeSlot=id=>onChange(prev=>(prev||[]).filter(x=>x.id!==id));
