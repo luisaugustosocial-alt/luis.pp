@@ -79,3 +79,16 @@ export function downloadTimetable({ semester, timetable, days }) {
   table(doc, [["Aula", ...days]], body, { startY: 43, margin: { left: 10, right: 10, bottom: 18 }, styles: { font: "helvetica", fontSize: 7.2, textColor: INK, cellPadding: 3, lineColor: [200,210,230], lineWidth: .25, overflow: "linebreak", valign: "middle" }, headStyles: { fillColor: BLUE, textColor: [255,255,255], fontStyle: "bold", halign: "center" }, columnStyles: { 0: { fillColor: [232,239,255], fontStyle: "bold", cellWidth: 17 } } });
   finish(doc, "meu-horario-luis-pp-" + semester + ".pdf");
 }
+
+export function downloadSubjectGrades({ semester, subject, teacher, columns, finalGrade }) {
+  const doc = makeDoc("Boletim da matéria", subject + " · Semestre " + semester);
+  doc.setFont("helvetica", "normal"); doc.setFontSize(10); doc.setTextColor(...INK);
+  doc.text("Professor(a): " + (teacher || "Não informado"), 16, 42);
+  autoTable(doc, { startY: 49, head: [["Avaliação", "Tipo", "Valor", "Nota", "Pontos restantes"]], body: columns.map(c => { const max = Number(c.maxScore) || 0; const score = c.score !== "" && Number.isFinite(Number(c.score)) ? Number(c.score) : null; return [c.name, c.type, max ? max.toLocaleString("pt-BR") : "—", score === null ? "Aguardando" : score.toLocaleString("pt-BR"), score === null ? "Aguardando" : Math.max(0, max - score).toLocaleString("pt-BR")]; }), theme: "grid", margin: { left: 16, right: 16, bottom: 18 }, styles: { font: "helvetica", fontSize: 8.5, textColor: INK, cellPadding: 3, lineColor: [205,215,232], lineWidth: .2 }, headStyles: { fillColor: BLUE, textColor: [255,255,255], fontStyle: "bold" }, alternateRowStyles: { fillColor: [242,246,255] } });
+  const y = doc.lastAutoTable.finalY + 10;
+  doc.setFillColor(232,239,255); doc.setDrawColor(...BLUE); doc.roundedRect(16, y, 178, 19, 2, 2, "FD");
+  doc.setFont("helvetica", "bold"); doc.setFontSize(11); doc.setTextColor(...DARK);
+  doc.text("NOTA FINAL", 22, y + 8); doc.setFontSize(14); doc.text(Number(finalGrade).toFixed(2).replace(".", ","), 188, y + 12, { align: "right" });
+  doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Média mínima para aprovação: 5,0", 16, y + 27);
+  finish(doc, "boletim-" + subject.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + semester + ".pdf");
+}
