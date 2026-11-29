@@ -1143,3 +1143,42 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 .subject-rename-card-form{grid-column:1/-1;margin-top:7px}
 .notes-subject-manage{flex-wrap:wrap}
 @media(max-width:700px){.subject-edit-button,.notes-subject-edit{flex-basis:32px;width:32px;height:32px}.subject-rename-form{box-sizing:border-box}.subject-rename-card-form{width:100%}}
+
+/* Mobile: preserve the desktop horizontal teacher card proportions */
+@media(max-width:560px){
+  .discipline-heading .teacher-name-editor{
+    display:grid!important;
+    width:100%!important;
+    max-width:560px!important;
+    min-width:0!important;
+    min-height:0!important;
+    height:auto!important;
+    box-sizing:border-box!important;
+    align-self:start;
+    padding:14px 16px!important;
+  }
+  .discipline-heading .teacher-name-editor>.teacher-saved{
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    justify-content:space-between!important;
+    gap:12px!important;
+    width:100%!important;
+    min-width:0!important;
+  }
+  .discipline-heading .teacher-saved>span{
+    display:grid!important;
+    flex:1 1 auto!important;
+    min-width:0!important;
+    gap:5px!important;
+  }
+  .discipline-heading .teacher-saved strong{
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+  }
+  .discipline-heading .teacher-saved .teacher-edit-button{
+    flex:0 0 34px!important;
+    width:34px!important;
+    height:34px!important;
+  }
+}
