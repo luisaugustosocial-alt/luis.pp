@@ -1,0 +1,32 @@
+{
+  "id": "/",
+  "name": "Study Hall — Espaço acadêmico",
+  "short_name": "Study Hall",
+  "description": "Seu espaço acadêmico pessoal.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#140B45",
+  "theme_color": "#006B45",
+  "icons": [
+    {
+      "src": "/icons/studyhall-icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/studyhall-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false
+}
