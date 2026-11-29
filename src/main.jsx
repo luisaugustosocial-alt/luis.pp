@@ -317,19 +317,18 @@ useEffect(() => {
       if (cancelled) return;
       if (error) setError("Não foi possível carregar o planejamento: " + error.message);
       else {
-        const rows=data||[];
-        const now=Date.now();
-        const expired=rows.filter(item=>{
-          const meta=item.notification_config||{};
-          const completedAt=meta.__app_completed_at;
-          return item.completed && !meta.__app_archived && completedAt && now-new Date(completedAt).getTime()>=2*60*60*1000;
-        });
-        if(expired.length){
-          const ids=expired.map(item=>item.id);
-          const {error:deleteError}=await supabase.from("academic_planner").delete().in("id",ids).eq("user_id",WORKSPACE_OWNER_ID);
-          if(deleteError) setError("Não foi possível remover atividades concluídas há mais de 2 horas: "+deleteError.message);
+        let remaining=data||[];
+        const legacyCompleted=remaining.filter(item=>item.completed && !(item.notification_config||{}).__app_archived);
+        if(legacyCompleted.length){
+          const archivedAt=new Date().toISOString();
+          const results=await Promise.all(legacyCompleted.map(item=>{
+            const meta={...(item.notification_config||{}),__app_archived:true,__app_archived_at:archivedAt};
+            return supabase.from("academic_planner").update({notification_config:meta}).eq("id",item.id).eq("user_id",WORKSPACE_OWNER_ID);
+          }));
+          const failed=results.some(result=>result.error);
+          if(failed)setError("Algumas atividades concluídas não puderam ser movidas para Arquivadas.");
+          remaining=remaining.map(item=>legacyCompleted.some(old=>old.id===item.id)?{...item,notification_config:{...(item.notification_config||{}),__app_archived:true,__app_archived_at:archivedAt}}:item);
         }
-        const remaining=rows.filter(item=>!expired.some(old=>old.id===item.id));
         setPlannerItems(remaining);
         if(!plannerDayWasSaved && remaining.length){
           const activeRows=remaining.filter(item=>!(item.notification_config||{}).__app_archived);
