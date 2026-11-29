@@ -892,7 +892,7 @@ body,.app,.content{overscroll-behavior-y:contain}
 .global-search-box input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#102b63;font:inherit;font-size:12px}
 .global-search-box button{border:0;border-radius:9px;padding:8px 11px;background:#1746B8;color:#fff;font-size:11px;font-weight:800}
 .academic-home,.global-search-page,.academic-report,.user-guide-page{display:flex;flex-direction:column;gap:22px;min-width:0}
-.home-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.home-stat-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:13px}
 .home-stat-card{position:relative;display:grid;grid-template-columns:38px 1fr;grid-template-rows:auto auto;align-items:center;gap:3px 11px;text-align:left;padding:17px;border:1px solid #dce5f4;border-radius:19px;background:#fff;box-shadow:0 7px 22px rgba(16,43,99,.06);color:#102b63;cursor:pointer}
 .home-stat-card>span{grid-row:1/3;display:grid;place-items:center;width:38px;height:38px;border-radius:13px;background:#edf2ff;color:#1746B8}
 .home-stat-card>b{font-size:25px;line-height:1.1}.home-stat-card>small{font-size:11px;color:#647795;font-weight:700}.home-stat-card>svg:last-child{position:absolute;right:13px;top:13px;color:#91a1bd}
@@ -1052,3 +1052,7 @@ body,.app,.content{overscroll-behavior-y:contain}
   .academic-report .report-toolbar button,.print-transcript .report-toolbar button,.print-timetable .timetable-actions{display:none!important}
   .report-footnote{color:#000!important;border-top:1px solid #1746B8!important;padding-top:8px!important}
 }
+
+/* Visão geral: cinco atalhos, incluindo Meu horário. */
+@media(max-width:900px){.home-stat-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:560px){.home-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
