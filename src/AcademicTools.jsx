@@ -1,5 +1,5 @@
 import React from "react";
-import { BookOpen, CalendarCheck, Clock3, FileText, GraduationCap, Search, StickyNote, ArrowRight, Printer, HelpCircle } from "lucide-react";
+import { BookOpen, CalendarCheck, Clock3, FileText, GraduationCap, Search, StickyNote, ArrowRight, Printer, HelpCircle, Save } from "lucide-react";
 
 const dateKey = (date=new Date()) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const dateLabel = value => value ? new Date(value+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}) : "";
@@ -29,7 +29,7 @@ export function AcademicHome({semester,subjects,docs,plannerItems,notices,onNavi
         {recent.length===0?<p className="home-empty">Seu mural ainda não tem avisos ou anotações.</p>:<div className="home-notice-list">{recent.map(item=><button type="button" key={item.id} onClick={()=>onNavigate("Mural")}><span className={"home-notice-dot "+(item.kind==="Aviso urgente"?"urgent":"")}></span><span><b>{item.title}</b><small>{item.kind} · {item.subject||"Geral"}{item.due_date?" · "+dateLabel(item.due_date):""}</small></span><ArrowRight size={15}/></button>)}</div>}
       </section>
     </div>
-    <section className="home-quick-links"><button onClick={()=>onNavigate("Notas")}><GraduationCap/><span><b>Matérias</b><small>Acesse suas disciplinas, notas e frequência</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Planejamento")}><CalendarCheck/><span><b>Calendário acadêmico</b><small>Organize provas e prazos</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Guia")}><HelpCircle/><span><b>Guia do Luis.pp</b><small>Veja como usar cada área</small></span><ArrowRight/></button></section>
+    <section className="home-quick-links"><button onClick={()=>onNavigate("Horário")}><Clock3/><span><b>Meu horário</b><small>Organize suas aulas e gere um PDF</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Notas")}><GraduationCap/><span><b>Matérias</b><small>Acesse suas disciplinas, notas e frequência</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Planejamento")}><CalendarCheck/><span><b>Calendário acadêmico</b><small>Organize provas e prazos</small></span><ArrowRight/></button><button onClick={()=>onNavigate("Guia")}><HelpCircle/><span><b>Guia do Luis.pp</b><small>Veja como usar cada área</small></span><ArrowRight/></button></section>
   </section>;
 }
 
@@ -85,5 +85,34 @@ export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate})
     <div className="home-panel"><div className="home-panel-heading"><div><span className="eyebrow">LEMBRETES CADASTRADOS</span><h2>{reminders.length} registro(s) com lembrete</h2></div></div>
       {reminders.length===0?<p className="home-empty">Nenhum lembrete configurado. Você pode ativar notificações ao criar ou editar uma atividade do planejamento ou um registro do mural.</p>:<div className="home-upcoming-list">{reminders.map(x=><button className="home-upcoming-item" type="button" key={x.id} onClick={x.action}><span className="home-date-chip">{dateLabel(x.date)||"—"}</span><span className="home-upcoming-copy"><b>{x.title}</b><small>{x.kind} · {x.subject} · {modeLabel(x.config)}</small></span><ArrowRight size={15}/></button>)}</div>}
     </div>
+  </section>;
+}
+
+
+export function TimetablePage({semester,timetable,subjects,onChange,onSave,saving,onPrint}) {
+  const days=["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"];
+  const rows=days.map((day,index)=>timetable.find(x=>x.day===day)||({day,enabled:false,subject:"",start:"08:00",end:"09:40"}));
+  const update=(day,field,value)=>onChange(prev=>prev.map(x=>x.day===day?{...x,[field]:value}:x).concat(prev.some(x=>x.day===day)?[]:[{day,enabled:false,subject:"",start:"08:00",end:"09:40"}]));
+  return <section className="timetable-page print-timetable">
+    <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>Meu horário</h1><p>Preencha os dias e horários das suas aulas. As alterações ficam salvas no seu espaço e aparecem nos outros dispositivos.</p></div>
+    <div className="timetable-list">{rows.map(row=><article className="timetable-row panel" key={row.day}>
+      <label className="timetable-day-toggle"><input type="checkbox" checked={!!row.enabled} onChange={e=>update(row.day,"enabled",e.target.checked)}/><b>{row.day}</b></label>
+      <label>Matéria<select value={row.subject||""} onChange={e=>update(row.day,"subject",e.target.value)}><option value="">Selecione a matéria</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
+      <label>Início<input type="time" value={row.start||"08:00"} onChange={e=>update(row.day,"start",e.target.value)}/></label>
+      <label>Término<input type="time" value={row.end||"09:40"} onChange={e=>update(row.day,"end",e.target.value)}/></label>
+    </article>)}</div>
+    <div className="timetable-actions"><button type="button" className="primary" onClick={onSave} disabled={saving}><Save size={16}/>{saving?"Salvando…":"Salvar horário"}</button><button type="button" className="secondary" onClick={onPrint}><Printer size={16}/> Gerar PDF do horário</button></div>
+  </section>;
+}
+
+export function AcademicTranscript({semester,subjects,subjectDetails,onPrint}) {
+  const rows=subjects.map(name=>{const detail=subjectDetails.find(x=>x.name===name);const cols=detail?.grade_data?.columns||[];const entered=cols.filter(c=>c.score!==""&&c.score!==null&&c.score!==undefined&&Number.isFinite(Number(c.score)));const total=entered.reduce((sum,c)=>sum+Number(c.score),0);const average=total/2;return {name,teacher:detail?.teacher_name||"",cols,entered,average,passed:entered.length>0&&average>=5};});
+  return <section className="academic-transcript print-transcript">
+    <div className="report-toolbar"><div><span className="eyebrow">DOCUMENTO ACADÊMICO</span><h1>Boletim geral · {semester}</h1><p>Todas as matérias e notas registradas neste semestre.</p></div><button type="button" onClick={onPrint}><Printer size={16}/> Gerar PDF do boletim geral</button></div>
+    {rows.length===0?<p className="home-empty">Não há matérias cadastradas neste semestre.</p>:rows.map(row=><section className="transcript-subject report-section" key={row.name}><h2>{row.name}</h2>{row.teacher&&<p>Professor(a): {row.teacher}</p>}
+      {row.cols.length===0?<p>Nenhuma avaliação cadastrada.</p>:<table className="transcript-table"><thead><tr><th>Avaliação</th><th>Tipo</th><th>Valor</th><th>Nota</th></tr></thead><tbody>{row.cols.map(col=><tr key={col.id}><td>{col.name}</td><td>{col.type}</td><td>{Number(col.maxScore||0).toLocaleString("pt-BR")}</td><td>{col.score===""||col.score==null?"—":Number(col.score).toLocaleString("pt-BR")}</td></tr>)}</tbody></table>}
+      <p className="transcript-average"><b>Nota final:</b> {row.entered.length?row.average.toFixed(2).replace(".",","):"—"} · <b>Situação:</b> {row.entered.length?(row.passed?"Aprovado":"Abaixo da média"):"Aguardando notas"}</p>
+    </section>)}
+    <p className="report-footnote">Gerado em {new Date().toLocaleString("pt-BR")}. Critério atual do Luis.pp: soma das notas lançadas ÷ 2; média mínima 5,0.</p>
   </section>;
 }
