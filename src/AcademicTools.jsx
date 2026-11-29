@@ -91,15 +91,19 @@ export function NotificationCenter({plannerItems,notices,pushStatus,onNavigate})
 
 export function TimetablePage({semester,timetable,subjects,onChange,onSave,saving,onPrint}) {
   const days=["Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira"];
-  const rows=days.map((day,index)=>timetable.find(x=>x.day===day)||({day,enabled:false,subject:"",start:"08:00",end:"09:40"}));
-  const update=(day,field,value)=>onChange(prev=>prev.map(x=>x.day===day?{...x,[field]:value}:x).concat(prev.some(x=>x.day===day)?[]:[{day,enabled:false,subject:"",start:"08:00",end:"09:40"}]));
+  const update=(id,field,value)=>onChange(prev=>prev.map(x=>x.id===id?{...x,[field]:value}:x));
+  const addSlot=day=>onChange(prev=>[...prev,{id:crypto.randomUUID(),day,subject:"",start:"08:00",end:"09:40"}]);
+  const removeSlot=id=>onChange(prev=>prev.filter(x=>x.id!==id));
   return <section className="timetable-page print-timetable">
-    <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>Meu horário</h1><p>Preencha os dias e horários das suas aulas. As alterações ficam salvas no seu espaço e aparecem nos outros dispositivos.</p></div>
-    <div className="timetable-list">{rows.map(row=><article className="timetable-row panel" key={row.day}>
-      <label className="timetable-day-toggle"><input type="checkbox" checked={!!row.enabled} onChange={e=>update(row.day,"enabled",e.target.checked)}/><b>{row.day}</b></label>
-      <label>Matéria<select value={row.subject||""} onChange={e=>update(row.day,"subject",e.target.value)}><option value="">Selecione a matéria</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
-      <label>Início<input type="time" value={row.start||"08:00"} onChange={e=>update(row.day,"start",e.target.value)}/></label>
-      <label>Término<input type="time" value={row.end||"09:40"} onChange={e=>update(row.day,"end",e.target.value)}/></label>
+    <div className="planner-heading"><span className="eyebrow">ROTINA ACADÊMICA · {semester}</span><h1>Meu horário</h1><p>Organize uma ou mais aulas em cada dia da semana. As alterações ficam salvas no seu espaço e aparecem nos outros dispositivos.</p></div>
+    <div className="timetable-list">{days.map(day=><article className="timetable-day-card panel" key={day}>
+      <div className="timetable-day-heading"><h2>{day}</h2><button type="button" className="secondary timetable-add-slot" onClick={()=>addSlot(day)}><Plus size={14}/> Adicionar horário</button></div>
+      {(timetable.filter(x=>x.day===day).length?timetable.filter(x=>x.day===day):[{id:"empty-"+day,day,subject:"",start:"08:00",end:"09:40",placeholder:true}]).map(row=><div className="timetable-slot" key={row.id}>
+        <label>Matéria<select value={row.subject||""} onChange={e=>update(row.id,"subject",e.target.value)} disabled={row.placeholder}><option value="">Selecione a matéria</option>{subjects.map(s=><option key={s} value={s}>{s}</option>)}</select></label>
+        <label>Início<input type="time" value={row.start||"08:00"} onChange={e=>update(row.id,"start",e.target.value)} disabled={row.placeholder}/></label>
+        <label>Término<input type="time" value={row.end||"09:40"} onChange={e=>update(row.id,"end",e.target.value)} disabled={row.placeholder}/></label>
+        {!row.placeholder&&<button type="button" className="timetable-remove-slot" onClick={()=>removeSlot(row.id)} aria-label={"Remover horário de "+day}><X size={15}/></button>}
+      </div>)}
     </article>)}</div>
     <div className="timetable-actions"><button type="button" className="primary" onClick={onSave} disabled={saving}><Save size={16}/>{saving?"Salvando…":"Salvar horário"}</button><button type="button" className="secondary" onClick={onPrint}><Printer size={16}/> Gerar PDF do horário</button></div>
   </section>;
