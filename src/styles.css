@@ -1008,3 +1008,47 @@ body,.app,.content{overscroll-behavior-y:contain}
  body:has(.print-timetable) .timetable-grid{min-width:0!important}
  body:has(.print-timetable) .timetable-grid th,body:has(.print-timetable) .timetable-grid td{color:#000!important;border-color:#555!important}
 }
+
+
+/* Identidade visual forte em todos os PDFs acadêmicos do Luis.pp. */
+@page{size:auto;margin:14mm}
+@media print{
+  html,body{background:#fff!important;color:#000!important}
+  body{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  body:has(.academic-report) .sidebar,
+  body:has(.academic-report) .topbar,
+  body:has(.academic-report) .mobile-subjects,
+  body:has(.print-transcript) .sidebar,
+  body:has(.print-transcript) .topbar,
+  body:has(.print-transcript) .mobile-subjects{display:none!important}
+  body:has(.academic-report) .content,
+  body:has(.print-transcript) .content,
+  body:has(.print-timetable) .content{margin:0!important;padding:0!important;width:100%!important;max-width:none!important;background:#fff!important}
+  body:has(.academic-report) .content>*:not(.academic-report),
+  body:has(.print-transcript) .content>*:not(.print-transcript),
+  body:has(.print-timetable) .content>*:not(.print-timetable){display:none!important}
+  .academic-report,.print-transcript,.print-timetable,
+  .academic-report *,.print-transcript *,.print-timetable *{color:#000!important;opacity:1!important;text-shadow:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .academic-report h1,.print-transcript h1,.print-timetable h1{color:#102b63!important;font-weight:900!important;border-bottom:3px solid #1746B8!important;padding-bottom:9px!important}
+  .academic-report .eyebrow,.print-transcript .eyebrow,.print-timetable .eyebrow{color:#1746B8!important;font-weight:900!important}
+  .academic-report .report-summary-grid>div{background:#edf2ff!important;border:2px solid #1746B8!important;border-radius:9px!important;box-shadow:none!important}
+  .academic-report .report-summary-grid b{color:#102b63!important;font-size:21px!important;font-weight:900!important}
+  .academic-report .report-summary-grid span{color:#000!important;font-weight:800!important}
+  .academic-report .report-section,.print-transcript .transcript-subject{border:1px solid #9aadd0!important;border-left:4px solid #1746B8!important;padding:10px 12px!important;margin:10px 0!important;break-inside:avoid}
+  .academic-report .report-section h2,.print-transcript .transcript-subject h2{color:#102b63!important;background:#edf2ff!important;border-bottom:2px solid #1746B8!important;padding:7px 9px!important;font-weight:900!important}
+  .academic-report p,.academic-report li,.academic-report b,.academic-report span,
+  .print-transcript p,.print-transcript td,.print-transcript th{color:#000!important;font-weight:600!important}
+  .print-transcript .transcript-table{border-collapse:collapse!important;width:100%!important}
+  .print-transcript .transcript-table th{background:#1746B8!important;color:#fff!important;font-weight:900!important;border:1px solid #102b63!important}
+  .print-transcript .transcript-table td{background:#fff!important;color:#000!important;border:1px solid #647795!important}
+  .print-transcript .transcript-average{background:#edf2ff!important;border:1px solid #1746B8!important;padding:9px!important;font-weight:800!important}
+  .print-timetable .timetable-summary{background:#edf2ff!important;border:2px solid #1746B8!important;color:#102b63!important;padding:10px!important}
+  .print-timetable .timetable-grid{width:100%!important;min-width:0!important;border-collapse:collapse!important}
+  .print-timetable .timetable-grid thead th{background:#1746B8!important;color:#fff!important;border:1px solid #102b63!important;font-weight:900!important}
+  .print-timetable .timetable-grid tbody th{background:#dce7ff!important;color:#102b63!important;border:1px solid #647795!important;font-weight:900!important}
+  .print-timetable .timetable-grid td{background:#fff!important;color:#000!important;border:1px solid #647795!important;font-weight:700!important}
+  .print-timetable .timetable-grid td b{display:block!important;color:#102b63!important;font-weight:900!important}
+  .print-timetable .timetable-grid td span{display:block!important;color:#000!important;font-weight:700!important}
+  .academic-report .report-toolbar button,.print-transcript .report-toolbar button,.print-timetable .timetable-actions{display:none!important}
+  .report-footnote{color:#000!important;border-top:1px solid #1746B8!important;padding-top:8px!important}
+}
