@@ -33,11 +33,11 @@ export function AcademicHome({semester,subjects,docs,plannerItems,notices,onNavi
   </section>;
 }
 
-export function GlobalSearchResults({query,semester,docs,subjects,subjectDetails=[],plannerItems,notices,onNavigate,onOpenPlanner}) {
+export function GlobalSearchResults({query,semester,docs,subjects,subjectDetails=[],plannerItems,notices,onNavigate,onOpenPlanner,onOpenDocument}) {
   const q=query.trim().toLocaleLowerCase("pt-BR");
   const matches=[];
   if(q.length>=2){
-    docs.filter(d=>[d.title,d.name,d.subject,d.description,d.semester].join(" ").toLocaleLowerCase("pt-BR").includes(q)).forEach(d=>matches.push({kind:"Arquivo",title:d.name,detail:(d.subject||"Biblioteca")+" · "+(d.semester||"Semestre não informado"),action:()=>{onNavigate(d.subject&&d.subject!=="Sem matéria"?d.subject:"Todas");}}));
+    docs.filter(d=>[d.title,d.name,d.subject,d.description,d.semester].join(" ").toLocaleLowerCase("pt-BR").includes(q)).forEach(d=>matches.push({kind:"Arquivo",title:d.name,detail:(d.subject||"Biblioteca")+" · "+(d.semester||"Semestre não informado"),action:()=>onOpenDocument(d)}));
     subjects.filter(s=>(s+" "+(subjectDetails.find(x=>x.name===s)?.teacher_name||"")).toLocaleLowerCase("pt-BR").includes(q)).forEach(s=>matches.push({kind:"Matéria",title:s,detail:subjectDetails.find(x=>x.name===s)?.teacher_name||"Disciplina do semestre",action:()=>onNavigate(s)}));
     plannerItems.filter(x=>[x.title,x.category,x.subject,x.description].join(" ").toLocaleLowerCase("pt-BR").includes(q)).forEach(x=>matches.push({kind:"Planejamento",title:x.title,detail:x.subject||"Geral",action:()=>{onNavigate("Planejamento");onOpenPlanner(x);}}));
     notices.filter(x=>[x.title,x.body,x.kind,x.subject].join(" ").toLocaleLowerCase("pt-BR").includes(q)).forEach(x=>matches.push({kind:"Mural",title:x.title,detail:x.subject||"Geral",action:()=>onNavigate("Mural")}));
