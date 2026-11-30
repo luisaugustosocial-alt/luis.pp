@@ -833,20 +833,51 @@ useEffect(() => {
     }catch(e){setError("Não foi possível concluir o backup: "+(e.message||"erro desconhecido"));}finally{setBackupBusy(false);}
   };
   const restoreBackup = async (event) => {
-    const file=event.target.files?.[0];if(!file)return;setBackupBusy(true);setError("");setNotice("");
+    const file=event.target.files?.[0];if(!file)return;
+    setBackupBusy(true);setError("");setNotice("");
     try {
-      const backup=JSON.parse(await file.text());if(backup?.format!=="studyhall-backup"||backup?.version!==1||!backup.tables)throw new Error("Este arquivo não é um backup válido do Estudo Hall.");
-      if(!window.confirm("A restauração vai mesclar o backup com os dados atuais. Registros com o mesmo identificador serão atualizados; nenhum dado atual será apagado. Deseja continuar?"))return;
-      const t=backup.tables;const required=["study_hall_subjects","study_hall_documents","study_hall_semesters","study_hall_academic_planner","study_hall_academic_notices"];for(const name of required)if(!Array.isArray(t[name]))throw new Error("Backup incompleto: tabela "+name+" não encontrada.");
-      for(const f of backup.files||[]){if(!f.base64||!f.storage_path)continue;const raw=atob(f.base64);const bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);const {error}=await supabase.storage.from("study-hall-files").upload(f.storage_path,bytes,{upsert:true,contentType:f.mime_type||"application/octet-stream"});if(error)throw new Error("Falha ao recuperar "+(f.name||"arquivo")+": "+error.message);}
-      const subjects=(t.study_hall_subjects||[]).map(x=>({...x,user_id:WORKSPACE_OWNER_ID}));if(subjects.length){const {error}=await supabase.from("study_hall_subjects").upsert(subjects,{onConflict:"user_id,semester,name"});if(error)throw new Error("Falha ao recuperar matérias: "+error.message);}
-      const semesters=(t.study_hall_semesters||[]).map(x=>({...x,user_id:WORKSPACE_OWNER_ID}));if(semesters.length){const {error}=await supabase.from("study_hall_semesters").upsert(semesters,{onConflict:"user_id,name"});if(error)throw new Error("Falha ao recuperar semestres: "+error.message);}
-      const docs=(t.study_hall_documents||[]).map(x=>({...x,user_id:WORKSPACE_OWNER_ID}));if(docs.length){const {error}=await supabase.from("study_hall_documents").upsert(docs,{onConflict:"id"});if(error)throw new Error("Falha ao recuperar biblioteca: "+error.message);}
-      const planner=(t.study_hall_academic_planner||[]).map(x=>({...x,user_id:WORKSPACE_OWNER_ID}));if(planner.length){const {error}=await supabase.from("study_hall_academic_planner").upsert(planner,{onConflict:"id"});if(error)throw new Error("Falha ao recuperar planejamento: "+error.message);}
-      const notices=(t.study_hall_academic_notices||[]).map(x=>({...x,user_id:WORKSPACE_OWNER_ID}));if(notices.length){const {error}=await supabase.from("study_hall_academic_notices").upsert(notices,{onConflict:"id"});if(error)throw new Error("Falha ao recuperar mural: "+error.message);}
-      const timetables=(t.study_hall_academic_timetables||[]).map(x=>({...x,user_id:WORKSPACE_OWNER_ID}));if(timetables.length){const {error}=await supabase.from("study_hall_academic_timetables").upsert(timetables,{onConflict:"user_id,semester"});if(error)throw new Error("Falha ao recuperar horários: "+error.message);}
-      setNotice("Backup restaurado. Atualizando os dados exibidos…");window.location.reload();
-    }catch(e){setError("Não foi possível restaurar o backup: "+(e.message||"erro desconhecido"));}finally{setBackupBusy(false);event.target.value="";}
+      const backup=JSON.parse(await file.text());
+      const isStudyHall=backup?.format==="studyhall-backup"&&backup?.version===1;
+      const isLuisPP=backup?.format==="luispp-backup"&&backup?.version===1;
+      if((!isStudyHall&&!isLuisPP)||!backup.tables||typeof backup.tables!=="object")throw new Error("Arquivo não reconhecido. Selecione um backup exportado pelo Luis.pp ou pelo Estudo Hall.");
+      const t=backup.tables;
+      const sourceTables=isLuisPP
+        ? {subjects:"subjects",documents:"documents",semesters:"semesters",planner:"academic_planner",notices:"academic_notices",timetables:"academic_timetables"}
+        : {subjects:"study_hall_subjects",documents:"study_hall_documents",semesters:"study_hall_semesters",planner:"study_hall_academic_planner",notices:"study_hall_academic_notices",timetables:"study_hall_academic_timetables"};
+      const readRows=(key)=>{const value=t[sourceTables[key]];if(value===undefined)return [];if(!Array.isArray(value))throw new Error("O backup contém dados inválidos na seção "+key+".");return value;};
+      const subjectsIn=readRows("subjects"),docsIn=readRows("documents"),semestersIn=readRows("semesters"),plannerIn=readRows("planner"),noticesIn=readRows("notices"),timetablesIn=readRows("timetables");
+      const files=Array.isArray(backup.files)?backup.files:[];
+      if(!window.confirm("Este backup "+(isLuisPP?"do Luis.pp":"do Estudo Hall")+" será importado para sua conta do Estudo Hall. Os dados serão mesclados; nada que já existe será apagado. Os arquivos serão copiados para o seu espaço privado. Deseja continuar?"))return;
+
+      const filePathMap=new Map();
+      for(const f of files){
+        if(!f?.base64||!f?.storage_path)continue;
+        const originalName=f.name||"arquivo";
+        const safeName=originalName.replace(/[^a-zA-Z0-9._-]+/g,"-").slice(-100)||"arquivo";
+        const targetPath=WORKSPACE_OWNER_ID+"/"+crypto.randomUUID()+"-"+safeName;
+        const raw=atob(f.base64);const bytes=new Uint8Array(raw.length);
+        for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+        const {error}=await supabase.storage.from("study-hall-files").upload(targetPath,bytes,{upsert:false,contentType:f.mime_type||"application/octet-stream"});
+        if(error)throw new Error("Falha ao recuperar "+originalName+": "+error.message);
+        filePathMap.set(f.storage_path,targetPath);
+      }
+
+      const subjects=subjectsIn.map(({id,...x})=>({...x,user_id:WORKSPACE_OWNER_ID}));
+      if(subjects.length){const {error}=await supabase.from("study_hall_subjects").upsert(subjects,{onConflict:"user_id,semester,name"});if(error)throw new Error("Falha ao recuperar matérias: "+error.message);}
+      const semesters=semestersIn.map(({id,...x})=>({...x,user_id:WORKSPACE_OWNER_ID}));
+      if(semesters.length){const {error}=await supabase.from("study_hall_semesters").upsert(semesters,{onConflict:"user_id,name"});if(error)throw new Error("Falha ao recuperar semestres: "+error.message);}
+      const docs=docsIn.map(({id,...x})=>({...x,user_id:WORKSPACE_OWNER_ID,storage_path:filePathMap.get(x.storage_path)||null}));
+      const validDocs=docs.filter(x=>x.storage_path);
+      if(validDocs.length){const {error}=await supabase.from("study_hall_documents").upsert(validDocs,{onConflict:"id"});if(error)throw new Error("Falha ao recuperar biblioteca: "+error.message);}
+      const planner=plannerIn.map(({id,...x})=>({...x,user_id:WORKSPACE_OWNER_ID}));
+      if(planner.length){const {error}=await supabase.from("study_hall_academic_planner").upsert(planner,{onConflict:"id"});if(error)throw new Error("Falha ao recuperar planejamento: "+error.message);}
+      const notices=noticesIn.map(({id,...x})=>({...x,user_id:WORKSPACE_OWNER_ID}));
+      if(notices.length){const {error}=await supabase.from("study_hall_academic_notices").upsert(notices,{onConflict:"id"});if(error)throw new Error("Falha ao recuperar mural: "+error.message);}
+      const timetables=timetablesIn.map(({id,...x})=>({...x,user_id:WORKSPACE_OWNER_ID}));
+      if(timetables.length){const {error}=await supabase.from("study_hall_academic_timetables").upsert(timetables,{onConflict:"user_id,semester"});if(error)throw new Error("Falha ao recuperar horários: "+error.message);}
+      setNotice("Backup importado com sucesso! Atualizando seus dados…");window.location.reload();
+    }catch(e){setError("Não foi possível restaurar o backup: "+(e.message||"erro desconhecido"));}
+    finally{setBackupBusy(false);event.target.value="";}
   };
   const fmt = n => n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(0) + " KB" : (n/1048576).toFixed(1) + " MB";
   const fileIcon = d => d.mime.includes("image") ? <ImageIcon/> : d.mime.includes("pdf") || d.mime.includes("presentation") ? <Presentation/> : <FileText/>;
