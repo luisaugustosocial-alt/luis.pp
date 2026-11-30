@@ -66,7 +66,7 @@ function App() {
   const [teacherSaving, setTeacherSaving] = useState(false);
   const [teacherEditing, setTeacherEditing] = useState(false);
   const [docs, setDocs] = useState([]);
-  const [active, setActive] = useState("Início");
+  const [active, setActive] = useState(() => readPageState().active);
   useEffect(()=>{if(!["/","/index.html"].includes(window.location.pathname))setActive("404");},[]);
   const [backupBusy,setBackupBusy]=useState(false);
   const backupInputRef=React.useRef(null);
