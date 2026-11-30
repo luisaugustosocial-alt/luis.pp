@@ -1372,3 +1372,16 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 .course-setup-card form input:focus{border-color:#39875a;box-shadow:0 0 0 3px rgba(57,135,90,.12)}
 .course-setup-card form button{min-height:48px;border-radius:12px;background:#176b3b;color:white;font-weight:700}
 @media(max-width:520px){.course-setup-card{padding:26px 22px;border-radius:20px}}
+
+
+/* Perfil, transparência e controles da conta Estudo Hall */
+.profile-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}
+.profile-settings-form label{display:flex;flex-direction:column;gap:7px;font-size:13px;font-weight:650;color:var(--text,#243047)}
+.profile-settings-form input{width:100%;min-width:0;border:1px solid var(--line,#dfe5ef);border-radius:12px;padding:12px 14px;background:var(--surface,#fff);color:var(--text,#243047);font:inherit}
+.profile-settings-form input:disabled{opacity:.72}
+.profile-settings-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.legal-document{margin-top:18px;padding:22px;border:1px solid var(--line,#e3e8f0);border-radius:16px;background:var(--surface,#fff);color:var(--text,#243047);line-height:1.7}
+.legal-document h3{margin:0 0 12px;font-size:20px}
+.legal-document h4{margin:18px 0 5px;font-size:14px}
+.legal-document p{margin:7px 0;font-size:13px}
+@media(max-width:640px){.profile-settings-form{grid-template-columns:1fr}.profile-settings-actions{flex-direction:column;align-items:stretch}.profile-settings-actions button{width:100%}.legal-document{padding:16px}}
