@@ -1,4 +1,4 @@
-const CACHE_NAME = "studyhall-pwa-v4";
+const CACHE_NAME = "estudohall-pwa-v5";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/studyhall-icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -42,8 +42,8 @@ self.addEventListener("fetch", (event) => {
 self.addEventListener("push", (event) => {
   let payload = {};
   try { payload = event.data ? event.data.json() : {}; }
-  catch { payload = { title: "Study Hall", body: event.data?.text() || "Você tem um novo lembrete acadêmico." }; }
-  const title = payload.title || "Study Hall · Lembrete acadêmico";
+  catch { payload = { title: "Estudo Hall", body: event.data?.text() || "Você tem um novo lembrete acadêmico." }; }
+  const title = payload.title || "Estudo Hall · Lembrete acadêmico";
   const options = {
     body: payload.body || "Você tem uma atividade para lembrar.",
     icon: "/icons/studyhall-icon.svg",
