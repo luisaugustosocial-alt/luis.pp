@@ -30,6 +30,8 @@ function App() {
   const WORKSPACE_OWNER_ID = session?.user?.id;
   const [email, setEmail] = useState("");
   const [course, setCourse] = useState("");
+  const [courseSetupRequired, setCourseSetupRequired] = useState(false);
+  const [courseSaving, setCourseSaving] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [workspaceReady, setWorkspaceReady] = useState(false);
@@ -243,14 +245,28 @@ useEffect(() => {
   }, [session?.user?.id]);
 
   useEffect(() => {
-    if (!session?.user?.id || !supabase) return;
-    const pendingCourse = sessionStorage.getItem("study_hall_pending_course");
-    if (!pendingCourse) return;
-    supabase.from("study_hall_profiles").upsert({ user_id: session.user.id, course: pendingCourse }).then(({error}) => {
-      if (error) setError("Não foi possível salvar seu curso: " + error.message);
-      else sessionStorage.removeItem("study_hall_pending_course");
-    });
+    if (!session?.user?.id || !supabase) { setCourseSetupRequired(false); return; }
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.from("study_hall_profiles").select("course").eq("user_id", session.user.id).maybeSingle();
+      if (cancelled) return;
+      if (error) { setError("Não foi possível verificar seu perfil: " + error.message); return; }
+      setCourse(data?.course?.trim() ? "" : "");
+      setCourseSetupRequired(!data?.course?.trim());
+    })();
+    return () => { cancelled = true; };
   }, [session?.user?.id]);
+
+  const saveFirstCourse = async (event) => {
+    event.preventDefault();
+    if (!session?.user?.id || !course.trim()) return;
+    setCourseSaving(true); setError("");
+    const { error } = await supabase.from("study_hall_profiles").upsert({ user_id: session.user.id, course: course.trim() }, { onConflict: "user_id" });
+    setCourseSaving(false);
+    if (error) { setError("Não foi possível salvar seu curso: " + error.message); return; }
+    setCourseSetupRequired(false);
+    setNotice("Curso salvo. Bem-vindo ao Estudo Hall!");
+  };
 
   useEffect(() => {
     if (!session?.user?.id || !workspaceReady || !supabase) { setDocs([]); setSubjects(activeSemester === "2026.1" ? starter : []); return; }
@@ -427,14 +443,12 @@ useEffect(() => {
     e.preventDefault(); setError(""); setNotice("");
     if (!supabase) { setError("A conexão com o Supabase não está configurada."); return; }
     if (!email.trim() || !password) { setError("Informe seu e-mail e sua senha."); return; }
-    if (isRegistering && !course.trim()) { setError("Informe qual curso você faz."); return; }
     setBusy(true);
     try {
       if (isRegistering) {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
-          password,
-          options: { data: { course: course.trim() } }
+          password
         });
         if (error) throw error;
         if (data.session) setNotice("Conta criada! Preparando seu Study Hall…");
@@ -455,8 +469,6 @@ useEffect(() => {
   const signInWithGoogle = async () => {
     setError(""); setNotice("");
     if (!supabase) { setError("A conexão com o Supabase não está configurada."); return; }
-    if (!course.trim()) { setIsRegistering(true); setError("Informe seu curso para continuar com o Google."); return; }
-    sessionStorage.setItem("study_hall_pending_course", course.trim());
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
     if (error) setError("O acesso pelo Google depende da ativação do provedor Google no Supabase: " + error.message);
   };
@@ -818,7 +830,7 @@ useEffect(() => {
           <p>{isRegistering ? "Preencha seus dados para começar a organizar sua vida acadêmica." : "Entre para continuar de onde você parou."}</p>
         </div>
         <form onSubmit={login}>
-          {isRegistering && <label htmlFor="course">Qual curso você faz?<input id="course" type="text" autoComplete="organization-title" placeholder="Ex.: Publicidade e Propaganda" value={course} onChange={e=>setCourse(e.target.value)} required/></label>}
+          
           <label htmlFor="email">E-mail<input id="email" type="email" autoComplete="email" placeholder="seuemail@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
           <label htmlFor="password">Senha<input id="password" type="password" autoComplete={isRegistering?"new-password":"current-password"} placeholder={isRegistering?"Crie uma senha segura":"Digite sua senha"} minLength={6} value={password} onChange={e=>setPassword(e.target.value)} required/></label>
           <button className="primary full auth-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : isRegistering ? "Criar minha conta" : "Entrar na plataforma"}<ChevronRight size={18}/></button>
@@ -898,6 +910,6 @@ useEffect(() => {
       {plannerVisibleItems.filter(item=>item.subject===active).length>0&&<section className="subject-planner-panel"><div className="section-title"><div><span className="eyebrow">VINCULADO AO PLANEJAMENTO GERAL</span><h2>Atividades desta matéria</h2><p>Os compromissos cadastrados no calendário para {active}.</p></div></div><div className="planner-list">{plannerVisibleItems.filter(item=>item.subject===active).map(item=><article className={item.completed?"planner-item completed":"planner-item"} key={item.id}><button className="planner-check" type="button" onClick={()=>togglePlannerItem(item)} aria-label={item.completed?"Reabrir atividade":"Marcar como concluída"}>{item.completed?<CheckCircle2/>:<Circle/>}</button><button className="planner-edit-button" type="button" title="Editar atividade" onClick={()=>editPlannerItem(item)}><Pencil size={15}/></button><button className="planner-archive-button" type="button" title="Arquivar planejamento" onClick={()=>archivePlannerItem(item)}><Archive size={15}/></button><div className="planner-date"><b>{new Date(item.due_date+"T12:00:00").getDate()}</b><span>{new Date(item.due_date+"T12:00:00").toLocaleDateString("pt-BR",{month:"short"})}</span></div><div className="planner-item-copy"><span className="planner-category">{item.category}</span><h3>{item.title}</h3>{item.description&&<p>{item.description}</p>}<small>{formatPlannerDate(item.due_date)}{item.due_time?" · "+item.due_time.slice(0,5):""}</small></div></article>)}</div></section>}
       <section className="discipline-files"><div><h2>Materiais desta disciplina</h2><p>{visible.length} {visible.length===1?"arquivo":"arquivos"} armazenados neste semestre</p></div><label className="upload-btn"><Upload size={16}/>{uploading?"Enviando…":"Adicionar material"}<input type="file" accept="*/*" multiple onChange={addFiles} hidden disabled={uploading}/></label></section>
       {visible.length ? <div className="file-grid">{visible.map(d=><article className="file-card" key={d.id}><div className="file-top"><div className="file-icon">{fileIcon(d)}</div><div className="file-tools"><button className="icon-btn rename" title="Renomear arquivo" onClick={()=>renameDoc(d)}><Pencil size={15}/></button><button className="icon-btn delete" title="Excluir arquivo" onClick={()=>removeDoc(d)}><Trash2 size={16}/></button></div></div><h3>{d.title}</h3><p className="filename">{d.name}</p><div className="file-actions"><button className="secondary" onClick={()=>getUrl(d)}><ExternalLink size={15}/> Abrir</button><button className="secondary square" onClick={()=>downloadDoc(d)}><Download size={16}/></button></div></article>)}</div> : <div className="empty"><p>Nenhum material foi adicionado a esta disciplina ainda.</p></div>}
-    </section> : <><header><div><span className="eyebrow">BIBLIOTECA PESSOAL</span><h1>{active==="Todas"?"Meus trabalhos":active}</h1><p>Um lugar para guardar tudo o que você aprende.</p></div><label className="upload-btn"><Upload size={17}/>{uploading?"Enviando…":"Adicionar arquivo"}<input type="file" accept="*/*" multiple onChange={addFiles} hidden disabled={uploading}/></label></header>{error&&<div className="notice"><span>{error}</span><button onClick={()=>setError("")}><X size={16}/></button></div>}<section className="toolbar"><div className="search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar trabalho, arquivo ou matéria..."/></div><span className="count">{visible.length} {visible.length===1?"arquivo":"arquivos"}</span></section>{addingSemester&&<form className="semester-form glass-panel" onSubmit={addSemester}><div><b>Novo semestre</b><span>Ex.: 2026.2 ou 2027.1</span></div><input autoFocus value={newSemester} onChange={e=>setNewSemester(e.target.value)} placeholder="2026.2" required/><button className="primary" type="submit"><Check size={15}/> Adicionar</button></form>}<div className="section-title"><div><h2>Arquivos recentes</h2><p>Os últimos materiais adicionados à sua biblioteca.</p></div><span className="recent"><Clock3 size={15}/> Atualizados recentemente</span></div>{visible.length===0?<div className="empty"><div className="empty-icon"><FolderOpen size={28}/></div><h3>{query?"Nenhum resultado encontrado":"Sua biblioteca começa aqui"}</h3><p>{query?"Tente buscar com outro termo.":"Adicione um arquivo da aula para ele aparecer aqui."}</p><label className="secondary upload-inline"><Plus size={16}/> Adicionar primeiro arquivo<input type="file" accept="*/*" multiple hidden onChange={addFiles}/></label></div>:<div className="file-grid">{visible.map(d=><article className="file-card" key={d.id}><div className="file-top"><div className="file-icon">{fileIcon(d)}</div><div className="file-tools"><button className="icon-btn rename" title="Renomear arquivo" aria-label={"Renomear " + d.name} onClick={()=>renameDoc(d)}><Pencil size={15}/></button><button className="icon-btn delete" title="Excluir arquivo" aria-label={"Excluir " + d.name} onClick={()=>removeDoc(d)}><Trash2 size={16}/></button></div></div><h3 title={d.title}>{d.title}</h3><p className="filename">{d.name}</p><div className="file-meta"><span>{d.subject}</span><span>{d.semester} · {fmt(d.size)}</span></div><div className="file-actions"><button className="secondary" onClick={()=>getUrl(d)}><ExternalLink size={15}/> Abrir</button><button className="secondary square" title="Baixar" onClick={()=>downloadDoc(d)}><Download size={16}/></button></div></article>)}</div>}<footer>Study Hall <span>·</span> Feito para acompanhar sua jornada acadêmica.</footer></> }</main>{subjectConfigModal}{notice&&<div className="toast-success" role="status" aria-live="polite"><span className="toast-success-dot"></span>{notice}</div>}{editModal}</div>;
+    </section> : <><header><div><span className="eyebrow">BIBLIOTECA PESSOAL</span><h1>{active==="Todas"?"Meus trabalhos":active}</h1><p>Um lugar para guardar tudo o que você aprende.</p></div><label className="upload-btn"><Upload size={17}/>{uploading?"Enviando…":"Adicionar arquivo"}<input type="file" accept="*/*" multiple onChange={addFiles} hidden disabled={uploading}/></label></header>{error&&<div className="notice"><span>{error}</span><button onClick={()=>setError("")}><X size={16}/></button></div>}<section className="toolbar"><div className="search"><Search size={18}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Buscar trabalho, arquivo ou matéria..."/></div><span className="count">{visible.length} {visible.length===1?"arquivo":"arquivos"}</span></section>{addingSemester&&<form className="semester-form glass-panel" onSubmit={addSemester}><div><b>Novo semestre</b><span>Ex.: 2026.2 ou 2027.1</span></div><input autoFocus value={newSemester} onChange={e=>setNewSemester(e.target.value)} placeholder="2026.2" required/><button className="primary" type="submit"><Check size={15}/> Adicionar</button></form>}<div className="section-title"><div><h2>Arquivos recentes</h2><p>Os últimos materiais adicionados à sua biblioteca.</p></div><span className="recent"><Clock3 size={15}/> Atualizados recentemente</span></div>{visible.length===0?<div className="empty"><div className="empty-icon"><FolderOpen size={28}/></div><h3>{query?"Nenhum resultado encontrado":"Sua biblioteca começa aqui"}</h3><p>{query?"Tente buscar com outro termo.":"Adicione um arquivo da aula para ele aparecer aqui."}</p><label className="secondary upload-inline"><Plus size={16}/> Adicionar primeiro arquivo<input type="file" accept="*/*" multiple hidden onChange={addFiles}/></label></div>:<div className="file-grid">{visible.map(d=><article className="file-card" key={d.id}><div className="file-top"><div className="file-icon">{fileIcon(d)}</div><div className="file-tools"><button className="icon-btn rename" title="Renomear arquivo" aria-label={"Renomear " + d.name} onClick={()=>renameDoc(d)}><Pencil size={15}/></button><button className="icon-btn delete" title="Excluir arquivo" aria-label={"Excluir " + d.name} onClick={()=>removeDoc(d)}><Trash2 size={16}/></button></div></div><h3 title={d.title}>{d.title}</h3><p className="filename">{d.name}</p><div className="file-meta"><span>{d.subject}</span><span>{d.semester} · {fmt(d.size)}</span></div><div className="file-actions"><button className="secondary" onClick={()=>getUrl(d)}><ExternalLink size={15}/> Abrir</button><button className="secondary square" title="Baixar" onClick={()=>downloadDoc(d)}><Download size={16}/></button></div></article>)}</div>}<footer>Study Hall <span>·</span> Feito para acompanhar sua jornada acadêmica.</footer></> }</main>{courseSetupRequired&&<div className="course-setup-backdrop"><section className="course-setup-card"><span className="auth-brand-icon"><GraduationCap size={24}/></span><span className="eyebrow">SÓ MAIS UMA ETAPA</span><h2>Qual curso você faz?</h2><p>Conte pra gente seu curso para personalizar seu espaço acadêmico. Essa informação será solicitada apenas uma vez.</p><form onSubmit={saveFirstCourse}><label htmlFor="first-course">Seu curso<input id="first-course" autoFocus value={course} onChange={e=>setCourse(e.target.value)} placeholder="Ex.: Publicidade e Propaganda" required/></label><button className="primary full" type="submit" disabled={courseSaving}>{courseSaving?"Salvando…":"Continuar"}</button></form>{error&&<p className="error">{error}</p>}</section></div>}{subjectConfigModal}{notice&&<div className="toast-success" role="status" aria-live="polite"><span className="toast-success-dot"></span>{notice}</div>}{editModal}</div>;
 }
 createRoot(document.getElementById("root")).render(<App/>);
