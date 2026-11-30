@@ -793,16 +793,44 @@ useEffect(() => {
   const fmt = n => n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(0) + " KB" : (n/1048576).toFixed(1) + " MB";
   const fileIcon = d => d.mime.includes("image") ? <ImageIcon/> : d.mime.includes("pdf") || d.mime.includes("presentation") ? <Presentation/> : <FileText/>;
 
-  if (!authReady) return <main className="login"><div className="login-card"><div className="brand-mark"><BookOpen size={26}/></div><h1>Luis<span>.pp</span></h1><p>Conectando ao seu espaço acadêmico…</p></div></main>;
-  if (!session) return <main className="login"><div className="login-card"><div className="brand-mark"><BookOpen size={26}/></div><span className="eyebrow">ORGANIZE SUA VIDA ACADÊMICA</span><h1>Study Hall</h1><p>Seu espaço acadêmico para matérias, arquivos, notas e planejamento.</p><form onSubmit={login}>
-    {isRegistering && <label htmlFor="course">Qual curso você faz?<input id="course" type="text" autoComplete="organization-title" placeholder="Digite o nome do seu curso" value={course} onChange={e=>setCourse(e.target.value)} required/></label>}
-    <label htmlFor="email">E-mail<input id="email" type="email" autoComplete="email" placeholder="seuemail@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
-    <label htmlFor="password">Senha<input id="password" type="password" autoComplete={isRegistering?"new-password":"current-password"} placeholder={isRegistering?"Crie uma senha":"Digite sua senha"} minLength={6} value={password} onChange={e=>setPassword(e.target.value)} required/></label>
-    <button className="primary full" type="submit" disabled={busy}><LockKeyhole size={17}/>{busy ? "Aguarde…" : isRegistering ? "Criar minha conta" : "Entrar no Study Hall"}</button>
-    <button className="secondary full" type="button" onClick={signInWithGoogle}>Continuar com Google</button>
-    <button className="auth-switch" type="button" onClick={()=>{setIsRegistering(v=>!v);setError("");setNotice("");}}>{isRegistering?"Já tenho uma conta. Entrar":"Ainda não tenho conta. Criar cadastro"}</button>
-    {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
-  </form><small>Seus dados ficam privados e sincronizados na sua conta.</small></div></main>;
+  if (!authReady) return <main className="login auth-login"><div className="auth-loading"><div className="auth-logo"><BookOpen size={24}/></div><strong>Study Hall</strong><span>Preparando seu espaço acadêmico…</span></div></main>;
+  if (!session) return <main className="login auth-login">
+    <div className="auth-shell">
+      <section className="auth-showcase">
+        <div className="auth-brand"><span className="auth-brand-icon"><BookOpen size={25}/></span><span>study<span>hall</span></span></div>
+        <div className="auth-showcase-copy">
+          <span className="auth-kicker">SEU ESPAÇO DE APRENDIZAGEM</span>
+          <h1>Organize seus estudos.<br/><em>Conquiste seus objetivos.</em></h1>
+          <p>Matérias, horários, arquivos e planejamento em um só lugar — com tudo sincronizado na sua conta.</p>
+        </div>
+        <div className="auth-feature-row">
+          <div><CalendarDays size={18}/><span>Planejamento</span></div>
+          <div><BookOpen size={18}/><span>Biblioteca</span></div>
+          <div><GraduationCap size={18}/><span>Vida acadêmica</span></div>
+        </div>
+        <span className="auth-showcase-foot">UM PASSO DE CADA VEZ. UMA CONQUISTA DE CADA VEZ.</span>
+      </section>
+      <section className="login-card auth-form-card">
+        <div className="auth-mobile-brand"><span className="auth-brand-icon"><BookOpen size={22}/></span><strong>Study Hall</strong></div>
+        <div className="auth-form-heading">
+          <span className="auth-form-eyebrow">{isRegistering ? "É BOM TER VOCÊ AQUI" : "BEM-VINDO DE VOLTA"}</span>
+          <h2>{isRegistering ? "Crie sua conta" : "Acesse sua conta"}</h2>
+          <p>{isRegistering ? "Preencha seus dados para começar a organizar sua vida acadêmica." : "Entre para continuar de onde você parou."}</p>
+        </div>
+        <form onSubmit={login}>
+          {isRegistering && <label htmlFor="course">Qual curso você faz?<input id="course" type="text" autoComplete="organization-title" placeholder="Ex.: Publicidade e Propaganda" value={course} onChange={e=>setCourse(e.target.value)} required/></label>}
+          <label htmlFor="email">E-mail<input id="email" type="email" autoComplete="email" placeholder="seuemail@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
+          <label htmlFor="password">Senha<input id="password" type="password" autoComplete={isRegistering?"new-password":"current-password"} placeholder={isRegistering?"Crie uma senha segura":"Digite sua senha"} minLength={6} value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+          <button className="primary full auth-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : isRegistering ? "Criar minha conta" : "Entrar na plataforma"}<ChevronRight size={18}/></button>
+          <div className="auth-divider"><span>ou continue com</span></div>
+          <button className="secondary full auth-google" type="button" onClick={signInWithGoogle}><span className="google-g">G</span>Google</button>
+          <button className="auth-switch" type="button" onClick={()=>{setIsRegistering(v=>!v);setError("");setNotice("");}}>{isRegistering?"Já tem uma conta? Entrar":"Ainda não tem uma conta? Criar cadastro"}</button>
+          {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
+        </form>
+        <small className="auth-privacy"><LockKeyhole size={13}/> Seus dados são privados e sincronizados com segurança.</small>
+      </section>
+    </div>
+  </main>;
 
   const subjectConfigModal = attendanceSettingsOpen ? <div className="subject-config-overlay" role="presentation" onMouseDown={e=>{if(e.target===e.currentTarget)setAttendanceSettingsOpen(false);}}><section className="subject-config-modal" role="dialog" aria-modal="true" aria-labelledby="subject-config-title"><div className="subject-config-header"><div><span className="eyebrow">CONFIGURAÇÃO DA MATÉRIA</span><h2 id="subject-config-title">Editar matéria</h2></div><button type="button" className="subject-config-close" onClick={()=>setAttendanceSettingsOpen(false)} aria-label="Fechar"><X size={20}/></button></div><label>Nome da matéria<input value={configSubjectName} maxLength={120} onChange={e=>setConfigSubjectName(e.target.value)}/></label><label>Nome do(a) professor(a)<input value={teacherDraft} maxLength={120} placeholder="Nome do(a) professor(a)" onChange={e=>setTeacherDraft(e.target.value)}/></label><label>Sala ou laboratório<input value={roomDraft} maxLength={100} placeholder="Ex.: Sala 1 ou Laboratório 1" onChange={e=>setRoomDraft(e.target.value)}/></label><div className="attendance-settings-grid"><label>Quantidade de aulas por dia<input type="number" min="1" max="12" value={attendanceUnits} onChange={e=>setAttendanceUnits(e.target.value)}/></label><label>Limite de faltas para reprovação<input type="number" min="1" max="100" value={attendanceMax} onChange={e=>setAttendanceMax(e.target.value)}/></label></div><div className="subject-config-schedule"><h3>Dias e horários das aulas</h3>{scheduleDraft.map((slot,index)=><div className="subject-config-slot" key={slot.id||index}><label>Dia<select value={slot.day} onChange={e=>setScheduleDraft(prev=>prev.map((item,i)=>i===index?{...item,day:Number(e.target.value)}:item))}>{["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"].map((day,i)=><option value={i} key={i}>{day}</option>)}</select></label><label>Início<input type="time" value={slot.start||""} onChange={e=>setScheduleDraft(prev=>prev.map((item,i)=>i===index?{...item,start:e.target.value}:item))}/></label><label>Término<input type="time" value={slot.end||""} onChange={e=>setScheduleDraft(prev=>prev.map((item,i)=>i===index?{...item,end:e.target.value}:item))}/></label><button type="button" className="subject-config-remove" onClick={()=>setScheduleDraft(prev=>prev.filter((_,i)=>i!==index))} aria-label="Remover horário"><Trash2 size={16}/></button></div>)}{scheduleDraft.length===0&&<p>Nenhum horário cadastrado. Adicione o primeiro abaixo.</p>}<div className="subject-config-add"><label>Adicionar dia<select value={attendanceDay} onChange={e=>setAttendanceDay(e.target.value)}>{["Domingo","Segunda-feira","Terça-feira","Quarta-feira","Quinta-feira","Sexta-feira","Sábado"].map((day,i)=><option value={i} key={i}>{day}</option>)}</select></label><label>Início<input type="time" value={attendanceStart} onChange={e=>setAttendanceStart(e.target.value)}/></label><label>Término<input type="time" value={attendanceEnd} onChange={e=>setAttendanceEnd(e.target.value)}/></label><button type="button" className="secondary" onClick={()=>setScheduleDraft(prev=>[...prev,{id:crypto.randomUUID(),day:Number(attendanceDay),start:attendanceStart,end:attendanceEnd}].sort((a,b)=>Number(a.day)-Number(b.day)||String(a.start).localeCompare(String(b.start))))}><Plus size={15}/> Adicionar horário</button></div></div><div className="subject-config-actions"><button type="button" className="secondary" onClick={()=>setAttendanceSettingsOpen(false)}>Cancelar</button><button type="button" className="primary" disabled={attendanceSaving||teacherSaving||subjectRenameSaving} onClick={async()=>{const newName=configSubjectName.trim().replace(/\\s+/g," ");if(!newName){setError("Informe o nome da matéria.");return;}if(scheduleDraft.some(slot=>!slot.start||!slot.end||slot.start>=slot.end)){setError("Confira os horários: o término precisa ser depois do início.");return;}if(teacherDraft.trim()!==teacherName){await saveTeacherName();}await persistAttendanceData({...attendanceData,config:{...attendanceConfig,unitsPerDay:Math.max(1,Number(attendanceUnits)||1),maxAbsences:Math.max(1,Number(attendanceMax)||16),schedule:scheduleDraft,room:roomDraft.trim()}});if(newName!==active){await renameSubject(active,newName);}setAttendanceSettingsOpen(false);}}>{attendanceSaving||teacherSaving||subjectRenameSaving?"Salvando…":"Salvar alterações"}</button></div></section></div> : null;
 
