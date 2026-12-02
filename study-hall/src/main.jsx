@@ -674,6 +674,7 @@ useEffect(() => {
     maxAbsences: Math.max(1, Number(attendanceData.config?.maxAbsences) || 16)
   };
   const absenceCount = attendanceData.records.filter(r => r.status === "Falta").reduce((sum, r) => sum + Math.max(1, Number(r.units) || 1), 0);
+  const presenceCount = attendanceData.records.filter(r => String(r.status || "").trim().toLowerCase() === "presente").reduce((sum, r) => sum + Math.max(1, Number(r.units) || 1), 0);
   const attendanceRemaining = Math.max(0, attendanceConfig.maxAbsences - absenceCount);
   const attendanceFailed = absenceCount >= attendanceConfig.maxAbsences;
   const saveTeacherName = async () => {
@@ -980,6 +981,7 @@ useEffect(() => {
         <div className="attendance-heading"><div><span className="eyebrow">CONTROLE DE FREQUÊNCIA</span><h2>Presenças e faltas</h2><p>Configure os dias de aula e quantas aulas contam por dia. O sistema soma as faltas automaticamente.</p></div><button type="button" className="attendance-settings-toggle" onClick={()=>{setConfigSubjectName(active);setTeacherDraft(teacherName);setAttendanceUnits(String(attendanceConfig.unitsPerDay));setAttendanceMax(String(attendanceConfig.maxAbsences));setScheduleDraft(attendanceConfig.schedule.map((slot,index)=>({...slot,id:slot.id||crypto.randomUUID()})));setRoomDraft(String(attendanceData.config?.room||""));setAttendanceSettingsOpen(true);}}><Pencil size={15}/> Configurar matéria</button></div>
         <div className="attendance-stats">
           <div><span>FALTAS ACUMULADAS</span><strong>{absenceCount}</strong><small>de {attendanceConfig.maxAbsences} permitidas</small></div>
+          <div><span>PRESENÇAS REGISTRADAS</span><strong>{presenceCount}</strong><small>Aulas com presença</small></div>
           <div><span>FALTAS RESTANTES</span><strong>{attendanceRemaining}</strong><small>Antes da reprovação</small></div>
           <div><span>SITUAÇÃO</span><strong className={attendanceFailed?"attendance-failed":"attendance-ok"}>{attendanceFailed?"Reprovado":"Dentro do limite"}</strong><small>{attendanceFailed?"Limite de faltas atingido":"Você pode ter mais "+attendanceRemaining+" falta(s)"}</small></div>
         </div>
