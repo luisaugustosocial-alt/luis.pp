@@ -186,7 +186,7 @@ function App() {
   useEffect(() => {
     const restoreFromUrl = () => {
       const page = readPageState();
-      setActive(page.active);
+      setActive(["/","/index.html"].includes(window.location.pathname) ? page.active : "404");
       setActiveSemester(page.semester);
       setQuery(page.query);
     };
