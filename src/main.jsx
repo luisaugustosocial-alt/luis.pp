@@ -317,8 +317,9 @@ useEffect(() => {
       setPlannerLoading(true);
       const { data, error } = await supabase
         .from("academic_planner")
-        .select("id,title,category,due_date,due_time,subject,description,completed,created_at,notification_config")
+        .select("id,title,category,due_date,due_time,subject,description,completed,created_at,notification_config,semester")
         .eq("user_id", WORKSPACE_OWNER_ID)
+        .eq("semester", activeSemester)
         .order("due_date", { ascending: true })
         .order("due_time", { ascending: true });
       if (cancelled) return;
@@ -346,21 +347,21 @@ useEffect(() => {
       setPlannerLoading(false);
     };
     loadPlanner();
-    const channel = supabase.channel("luispp-planner-" + session?.user?.id)
+    const channel = supabase.channel("luispp-planner-" + session?.user?.id + "-" + activeSemester)
       .on("postgres_changes", { event: "*", schema: "public", table: "academic_planner", filter: "user_id=eq." + WORKSPACE_OWNER_ID }, loadPlanner)
       .subscribe();
     return () => { cancelled = true; supabase.removeChannel(channel); };
-  }, [workspaceReady, session?.user?.id]);
+  }, [workspaceReady, session?.user?.id, activeSemester]);
 
   const addPlannerItem = async (e) => {
     e.preventDefault();
     if (!plannerTitle.trim() || !plannerDate || !supabase) return;
     setPlannerLoading(true); setError(""); setNotice("");
     const { data, error } = await supabase.from("academic_planner").insert({
-      user_id: WORKSPACE_OWNER_ID, title: plannerTitle.trim(), category: plannerCategory,
+      user_id: WORKSPACE_OWNER_ID, semester: activeSemester, title: plannerTitle.trim(), category: plannerCategory,
       due_date: plannerDate, due_time: plannerTime || null, subject: plannerSubject || null,
       description: plannerDescription.trim(), notification_config: plannerNotify
-    }).select("id,title,category,due_date,due_time,subject,description,completed,created_at,notification_config").single();
+    }).select("id,title,category,due_date,due_time,subject,description,completed,created_at,notification_config,semester").single();
     setPlannerLoading(false);
     if (error) { setError("Não consegui salvar a atividade: " + error.message); return; }
     setPlannerItems(prev => [...prev, data].sort((a,b) => (a.due_date + (a.due_time || "")).localeCompare(b.due_date + (b.due_time || ""))));
@@ -453,7 +454,7 @@ useEffect(() => {
     try {
       if(editRecord.kind==="planner"){
         const v=editForm;if(!v.title?.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(v.due_date||""))throw new Error("Informe o nome e uma data válida.");
-        const currentPlanner=plannerItems.find(x=>x.id===editRecord.id);const currentMeta=currentPlanner?.notification_config||v.notification_config||{enabled:false};const nextMeta={...currentMeta,__app_completed_at:v.completed?(currentPlanner?.completed?(currentMeta.__app_completed_at||new Date().toISOString()):new Date().toISOString()):null};const {data,error}=await supabase.from("academic_planner").update({title:v.title.trim(),category:v.category,due_date:v.due_date,due_time:v.due_time||null,subject:v.subject||null,description:v.description||"",completed:!!v.completed,notification_config:nextMeta}).eq("id",editRecord.id).eq("user_id",WORKSPACE_OWNER_ID).select("id,title,category,due_date,due_time,subject,description,completed,created_at,notification_config").single();if(error)throw error;
+        const currentPlanner=plannerItems.find(x=>x.id===editRecord.id);const currentMeta=currentPlanner?.notification_config||v.notification_config||{enabled:false};const nextMeta={...currentMeta,__app_completed_at:v.completed?(currentPlanner?.completed?(currentMeta.__app_completed_at||new Date().toISOString()):new Date().toISOString()):null};const {data,error}=await supabase.from("academic_planner").update({title:v.title.trim(),category:v.category,due_date:v.due_date,due_time:v.due_time||null,subject:v.subject||null,description:v.description||"",completed:!!v.completed,notification_config:nextMeta}).eq("id",editRecord.id).eq("user_id",WORKSPACE_OWNER_ID).select("id,title,category,due_date,due_time,subject,description,completed,created_at,notification_config,semester").single();if(error)throw error;
         setPlannerItems(prev=>prev.map(x=>x.id===data.id?data:x).sort((a,b)=>(a.due_date+(a.due_time||"")).localeCompare(b.due_date+(b.due_time||""))));if(selectedPlannerItem?.id===data.id)setSelectedPlannerItem(data);setNotice("Atividade atualizada.");
       } else if(editRecord.kind==="grade"){
         const v=editForm,max=Number(v.maxScore),score=v.score===""?"":Number(v.score);if(!v.name?.trim()||!Number.isFinite(max)||max<=0)throw new Error("Informe nome e valor máximo válido.");if(v.score!==""&&(!Number.isFinite(score)||score<0||score>max))throw new Error("A nota deve estar entre zero e o valor máximo.");
