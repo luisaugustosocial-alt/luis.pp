@@ -56,8 +56,7 @@ function App() {
   const [teacherSaving, setTeacherSaving] = useState(false);
   const [teacherEditing, setTeacherEditing] = useState(false);
   const [docs, setDocs] = useState([]);
-  const [active, setActive] = useState("Início");
-  useEffect(()=>{if(!["/","/index.html"].includes(window.location.pathname))setActive("404");},[]);
+  const [active, setActive] = useState(() => ["/","/index.html"].includes(window.location.pathname) ? readPageState().active : "404");
   const [backupBusy,setBackupBusy]=useState(false);
   const backupInputRef=React.useRef(null);
   const [query, setQuery] = useState(() => readPageState().query);
@@ -173,8 +172,7 @@ function App() {
   useEffect(() => {
     const syncUrl = () => {
       const params = new URLSearchParams(window.location.search);
-      if (active === "Todas") params.delete("pagina");
-      else params.set("pagina", active);
+      params.set("pagina", active);
       if (activeSemester === "2026.1") params.delete("semestre");
       else params.set("semestre", activeSemester);
       if (query) params.set("busca", query);
