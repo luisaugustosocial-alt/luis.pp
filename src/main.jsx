@@ -72,6 +72,7 @@ function App() {
   const [gradeData, setGradeData] = useState({ columns: [] });
   const [gradeLoading, setGradeLoading] = useState(false);
   const [attendanceData,setAttendanceData]=useState({records:[]});
+  const [attendanceEditingDate,setAttendanceEditingDate]=useState(null);
   const [attendanceDate,setAttendanceDate]=useState(()=>localDateKey());
   const [attendanceStatus,setAttendanceStatus]=useState("Presente");
   const [attendanceNote,setAttendanceNote]=useState("");
@@ -639,11 +640,32 @@ useEffect(() => {
     e.preventDefault();
     const units = Math.max(1, Math.min(attendanceConfig.unitsPerDay, Number(attendanceRecordUnits) || 1));
     const record = { date: attendanceDate, status: attendanceStatus, units, note: attendanceNote.trim() };
-    const records = [...attendanceData.records.filter(r => r.date !== attendanceDate), record].sort((a,b) => a.date.localeCompare(b.date));
+    const records = [...attendanceData.records.filter(r => r.date !== attendanceEditingDate && r.date !== attendanceDate), record].sort((a,b) => a.date.localeCompare(b.date));
     await persistAttendanceData({ ...attendanceData, records });
     setAttendanceNote("");
+    setAttendanceEditingDate(null);
+    setAttendanceDate(localDateKey());
+    setAttendanceStatus("Presente");
+    setAttendanceRecordUnits(String(attendanceConfig.unitsPerDay));
   };
-  const removeAttendanceRecord = async (date) => persistAttendanceData({ ...attendanceData, records: attendanceData.records.filter(r => r.date !== date) });
+  const editAttendanceRecord = (record) => {
+    setAttendanceEditingDate(record.date);
+    setAttendanceDate(record.date);
+    setAttendanceStatus(record.status || "Não registrada");
+    setAttendanceRecordUnits(String(record.units || 1));
+    setAttendanceNote(record.note || "");
+  };
+  const cancelAttendanceEdit = () => {
+    setAttendanceEditingDate(null);
+    setAttendanceDate(localDateKey());
+    setAttendanceStatus("Presente");
+    setAttendanceRecordUnits(String(attendanceConfig.unitsPerDay));
+    setAttendanceNote("");
+  };
+  const removeAttendanceRecord = async (date) => {
+    await persistAttendanceData({ ...attendanceData, records: attendanceData.records.filter(r => r.date !== date) });
+    if (attendanceEditingDate === date) cancelAttendanceEdit();
+  };
   const persistGradeData = async (next) => {
     setGradeData(next);
     const { error } = await supabase.from("subjects").upsert({ name: active, semester: activeSemester, user_id: WORKSPACE_OWNER_ID, grade_data: next }, { onConflict: "user_id,semester,name" });
@@ -826,13 +848,13 @@ useEffect(() => {
         
         <form className="attendance-entry" onSubmit={addAttendanceRecord}>
           <label>Data da aula<input type="date" value={attendanceDate} onChange={e=>setAttendanceDate(e.target.value)} required/></label>
-          <label>Registro<select value={attendanceStatus} onChange={e=>setAttendanceStatus(e.target.value)}><option>Presente</option><option>Falta</option></select></label>
+          <label>Registro<select value={attendanceStatus} onChange={e=>setAttendanceStatus(e.target.value)}><option>Presente</option><option>Falta</option><option>Não registrada</option></select></label>
           <label>Quantidade de aulas<input type="number" min="1" max={attendanceConfig.unitsPerDay} value={attendanceRecordUnits} onChange={e=>setAttendanceRecordUnits(e.target.value)}/></label>
           <label className="attendance-note">Observação (opcional)<input value={attendanceNote} onChange={e=>setAttendanceNote(e.target.value)} placeholder="Ex.: atestado, reposição..."/></label>
-          <button className="primary" type="submit" disabled={attendanceSaving}><Check size={15}/> Registrar</button>
+          <button className="primary" type="submit" disabled={attendanceSaving}><Check size={15}/> {attendanceEditingDate ? "Salvar alterações" : "Registrar"}</button>{attendanceEditingDate&&<button className="secondary" type="button" onClick={cancelAttendanceEdit}>Cancelar edição</button>}
         </form>
         <div className="attendance-records"><div className="attendance-records-title"><b>Histórico de frequência</b><span>{attendanceData.records.length} registro(s)</span></div>
-          {attendanceData.records.length===0?<p className="attendance-empty">Nenhuma presença ou falta registrada nesta matéria.</p>:attendanceData.records.slice().reverse().map(record=><div className="attendance-record" key={record.date}><span className={record.status==="Falta"?"attendance-dot absent":"attendance-dot present"}></span><b>{new Date(record.date+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"})}</b><span>{record.status} · {record.units} aula(s)</span>{record.note&&<small>{record.note}</small>}<button type="button" onClick={()=>removeAttendanceRecord(record.date)} aria-label="Excluir registro"><Trash2 size={14}/></button></div>)}
+          {attendanceData.records.length===0?<p className="attendance-empty">Nenhuma presença ou falta registrada nesta matéria.</p>:attendanceData.records.slice().reverse().map(record=><div className="attendance-record" key={record.date}><span className={record.status==="Falta"?"attendance-dot absent":record.status==="Presente"?"attendance-dot present":"attendance-dot"}></span><b>{new Date(record.date+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"})}</b><span>{record.status} · {record.units} aula(s)</span>{record.note&&<small>{record.note}</small>}<button type="button" onClick={()=>editAttendanceRecord(record)} aria-label="Editar registro" title="Editar registro"><Pencil size={14}/></button><button type="button" onClick={()=>removeAttendanceRecord(record.date)} aria-label="Excluir registro"><Trash2 size={14}/></button></div>)}
         </div>
         </div>}
       </section>
