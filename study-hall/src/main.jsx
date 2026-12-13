@@ -252,7 +252,7 @@ useEffect(() => {
 
   // Anima os elementos conforme entram na área visível durante a rolagem.
   useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches || window.matchMedia?.("(pointer: coarse)").matches || !("IntersectionObserver" in window)) return;
     const selector = ".content > header, .toolbar, .section-title, .file-card, .discipline-heading, .grade-summary, .attendance-panel, .grade-panel, .discipline-files, .notes-home-heading, .notes-intro, .notes-subject-card, .planner-heading, .planner-overview > div, .planner-layout > .panel, .planner-list-heading, .planner-item";
     const elements = document.querySelectorAll(selector);
     elements.forEach((element) => element.classList.add("scroll-reveal"));

@@ -1292,3 +1292,10 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 .semester-menu .semester-menu-pick small{font-size:11px;color:var(--muted)}
 .semester-menu .semester-menu-edit{width:36px!important;height:36px!important;flex:none;display:grid!important;place-items:center;background:#fff!important;color:var(--night)!important;border:2px solid var(--line)!important;border-radius:50%!important;box-shadow:none!important}
 .semester-menu .semester-menu-add{display:flex!important;align-items:center;justify-content:center;gap:7px;width:100%!important;height:auto!important;background:var(--night)!important;color:#fff!important;border:0!important;border-radius:16px!important;padding:13px!important;box-shadow:none!important;font-weight:800}
+
+html,body{touch-action:pan-y;overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+.mobile-subjects,.subject-list,.grade-table-wrap{touch-action:pan-x pan-y}
+@media(max-width:900px){
+*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.scroll-reveal{opacity:1!important;transform:none!important;transition:none!important}
+}
