@@ -1483,3 +1483,11 @@ html,body{touch-action:pan-y;overscroll-behavior-y:none;-webkit-text-size-adjust
 *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .scroll-reveal{opacity:1!important;transform:none!important;transition:none!important}
 }
+
+.teacher-name-editor{width:100%}
+.teacher-saved{display:flex!important;align-items:center;gap:14px;width:100%;box-sizing:border-box;border-radius:18px;padding:14px 18px}
+.teacher-saved span{display:flex;align-items:center;gap:14px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+.teacher-saved small{white-space:nowrap}
+.teacher-saved strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.subject-summary-only .teacher-name-editor{display:none}
+.subject-closed-teacher{margin:6px 0 0;color:var(--muted);font-size:14px}

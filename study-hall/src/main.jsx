@@ -1075,7 +1075,7 @@ useEffect(() => {
       </div>
       {attendanceData.closed && !subjectFullView && <section className="subject-closed-summary">
         <span className="eyebrow">MATÉRIA ENCERRADA · {activeSemester}</span>
-        <h2>{active}</h2>
+        <h2>{active}</h2>{teacherName&&<p className="subject-closed-teacher">Professor(a): <b>{teacherName}</b></p>}
         <div className="subject-closed-stats">
           <div><span>SITUAÇÃO</span><strong>{hasGrades ? (passed ? "Aprovado" : "Reprovado") : "Sem notas"}</strong></div>
           <div><span>MÉDIA FINAL</span><strong>{gradeCount ? gradeFinal.toFixed(2).replace(".", ",") : "—"}</strong></div>
