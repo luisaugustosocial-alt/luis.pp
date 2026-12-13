@@ -1281,3 +1281,14 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 .semester-menu .semester-menu-item.active .semester-menu-edit{background:rgba(255,255,255,.16);color:#fff}
 .semester-menu .semester-menu-add{width:100%;border-radius:14px;background:#f4f5fb;margin-top:6px;padding:12px 14px}
 @media(max-width:640px){.semester-menu{left:auto;right:0;width:min(300px,calc(100vw - 24px))}}
+
+.semester-picker{gap:6px}
+.semester-picker .semester-current-button{width:auto!important;height:34px!important;display:flex!important;align-items:center;gap:5px;background:transparent!important;box-shadow:none!important;color:#fff!important;border-radius:999px!important;padding:0 8px!important;font-size:13px}
+.semester-menu{background:#fff;border-radius:22px;padding:12px;gap:8px}
+.semester-menu .semester-menu-item{display:flex!important;align-items:center;gap:10px;background:#f5f6fc!important;border:2px solid transparent;border-radius:16px;padding:10px 12px}
+.semester-menu .semester-menu-item.active{background:#eeeaff!important;border-color:var(--violet,#6d4bd8)}
+.semester-menu .semester-menu-pick{display:flex!important;flex:1;align-items:center;justify-content:space-between;gap:10px;width:auto!important;height:auto!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:12px!important;color:var(--night)!important;padding:2px!important;text-align:left}
+.semester-menu .semester-menu-pick b{font-size:15px}
+.semester-menu .semester-menu-pick small{font-size:11px;color:var(--muted)}
+.semester-menu .semester-menu-edit{width:36px!important;height:36px!important;flex:none;display:grid!important;place-items:center;background:#fff!important;color:var(--night)!important;border:2px solid var(--line)!important;border-radius:50%!important;box-shadow:none!important}
+.semester-menu .semester-menu-add{display:flex!important;align-items:center;justify-content:center;gap:7px;width:100%!important;height:auto!important;background:var(--night)!important;color:#fff!important;border:0!important;border-radius:16px!important;padding:13px!important;box-shadow:none!important;font-weight:800}
