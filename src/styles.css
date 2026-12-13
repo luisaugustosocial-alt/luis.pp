@@ -1315,3 +1315,10 @@ html,body{touch-action:pan-y;overscroll-behavior-y:none;-webkit-text-size-adjust
 .discipline-heading .teacher-saved small{white-space:nowrap}
 .discipline-heading .teacher-saved strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 }
+
+html,body{overscroll-behavior-y:auto}
+.discipline-heading .teacher-name-editor{width:100%!important;max-width:none!important;box-sizing:border-box}
+.discipline-heading .teacher-saved{display:flex!important;flex-direction:row!important;align-items:center!important;gap:10px;width:100%;box-sizing:border-box}
+.discipline-heading .teacher-saved>span{display:flex!important;flex-direction:row!important;align-items:baseline;gap:10px;white-space:nowrap;min-width:0}
+.discipline-heading .teacher-saved small{white-space:nowrap;font-size:10px}
+.discipline-heading .teacher-saved strong{white-space:nowrap;overflow:visible;text-overflow:clip;font-size:clamp(14px,4.4vw,19px)}
