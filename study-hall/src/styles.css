@@ -1455,3 +1455,13 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 .settings-action-card .settings-action-button,.settings-action-card select{flex:1 1 100%;width:100%;box-sizing:border-box}
 .semester-menu{right:-8px;min-width:min(260px,calc(100vw - 32px))}
 }
+
+.semester-picker .semester-current-button{width:auto;height:auto;background:transparent;box-shadow:none;border-radius:999px;color:#fff}
+.semester-menu button{width:auto;height:auto;box-shadow:none}
+.semester-menu .semester-menu-item{display:flex;align-items:center;gap:8px;border-radius:16px;padding:8px 10px 8px 14px;background:#f4f5fb}
+.semester-menu .semester-menu-item.active{background:var(--night)}
+.semester-menu .semester-menu-pick{background:transparent;border-radius:12px;color:inherit}
+.semester-menu .semester-menu-edit{width:36px;height:36px;flex:none;border-radius:50%;background:#fff;color:var(--night);box-shadow:0 2px 0 rgba(8,3,34,.18)}
+.semester-menu .semester-menu-item.active .semester-menu-edit{background:rgba(255,255,255,.16);color:#fff}
+.semester-menu .semester-menu-add{width:100%;border-radius:14px;background:#f4f5fb;margin-top:6px;padding:12px 14px}
+@media(max-width:640px){.semester-menu{left:auto;right:0;width:min(300px,calc(100vw - 24px))}}
