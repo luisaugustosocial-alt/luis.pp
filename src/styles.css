@@ -1219,3 +1219,20 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 
 /* perf-mobile v2: sem blur nem animação de rolagem no celular */
 @media(max-width:760px){*{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.scroll-reveal,.scroll-reveal.is-visible{opacity:1!important;transform:none!important;transition:none!important;will-change:auto!important}}
+.semester-config-form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:10px 0}
+.semester-config-form label{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:700}
+.semester-config-form input{padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:#fff}
+.semester-config-line{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.subject-closed-area{display:flex;justify-content:flex-end;margin:0 0 14px}
+.subject-closed-toggle{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:18px;padding:12px 16px;cursor:pointer;box-shadow:var(--shadow-card)}
+.subject-closed-toggle input{width:20px;height:20px;accent-color:var(--night)}
+.subject-closed-toggle span{display:flex;flex-direction:column}
+.subject-closed-toggle small{color:var(--muted);font-size:11px}
+.subject-closed-summary{background:#fff;border:2px solid var(--line);border-radius:24px;padding:26px;box-shadow:var(--shadow-card);text-align:center}
+.subject-closed-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+.subject-closed-stats>div{background:var(--bg,#f6f6fb);border-radius:16px;padding:14px}
+.subject-closed-stats span{display:block;font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--muted)}
+.subject-closed-stats strong{font-size:22px}
+.subject-summary-only .grade-summary,.subject-summary-only .attendance-panel,.subject-summary-only .grade-panel,.subject-summary-only .subject-planner-panel,.subject-summary-only .discipline-files,.subject-summary-only .file-grid{display:none}
+.subject-locked .grade-summary,.subject-locked .attendance-panel,.subject-locked .grade-panel,.subject-locked .subject-planner-panel,.subject-locked .discipline-files,.subject-locked .file-grid{pointer-events:none;opacity:.75}
+@media(max-width:640px){.subject-closed-stats{grid-template-columns:repeat(2,1fr)}}
