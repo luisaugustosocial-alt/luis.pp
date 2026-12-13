@@ -1307,3 +1307,11 @@ html,body{touch-action:pan-y;overscroll-behavior-y:none;-webkit-text-size-adjust
 .teacher-saved strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .subject-summary-only .teacher-name-editor{display:none}
 .subject-closed-teacher{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+.subject-summary-only .discipline-heading .teacher-name-editor{display:none!important}
+@media(max-width:560px){
+.discipline-heading .teacher-name-editor{max-width:none!important}
+.discipline-heading .teacher-saved>span{display:flex!important;align-items:center;gap:12px;white-space:nowrap}
+.discipline-heading .teacher-saved small{white-space:nowrap}
+.discipline-heading .teacher-saved strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
