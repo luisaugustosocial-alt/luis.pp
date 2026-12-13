@@ -1236,3 +1236,38 @@ button,a,[role="button"],.nav,.subject-list-item,.subject-delete-button,
 .subject-summary-only .grade-summary,.subject-summary-only .attendance-panel,.subject-summary-only .grade-panel,.subject-summary-only .subject-planner-panel,.subject-summary-only .discipline-files,.subject-summary-only .file-grid{display:none}
 .subject-locked .grade-summary,.subject-locked .attendance-panel,.subject-locked .grade-panel,.subject-locked .subject-planner-panel,.subject-locked .discipline-files,.subject-locked .file-grid{pointer-events:none;opacity:.75}
 @media(max-width:640px){.subject-closed-stats{grid-template-columns:repeat(2,1fr)}}
+
+.semester-picker{position:relative}
+.semester-current-button{display:flex;align-items:center;gap:4px;background:transparent;border:0;color:inherit;font:inherit;font-weight:800;cursor:pointer;padding:6px 2px}
+.semester-chevron{transform:rotate(90deg);transition:transform .2s}
+.semester-chevron.open{transform:rotate(-90deg)}
+.semester-menu{position:absolute;top:calc(100% + 10px);right:0;z-index:60;min-width:240px;background:#fff;color:var(--night);border:2px solid var(--line);border-radius:20px;box-shadow:0 18px 40px rgba(8,3,34,.22);padding:10px;display:flex;flex-direction:column;gap:4px}
+.semester-menu-title{font-size:10px;font-weight:800;letter-spacing:.08em;color:var(--muted);padding:4px 8px}
+.semester-menu-item{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;text-align:left;background:transparent;border:0;border-radius:14px;padding:10px 12px;cursor:pointer;color:var(--night)}
+.semester-menu-item:hover{background:#f2f2fa}
+.semester-menu-item.active{background:var(--night);color:#fff}
+.semester-menu-item span{display:flex;flex-direction:column}
+.semester-menu-item small{font-size:11px;opacity:.75}
+.semester-menu-add{display:flex;align-items:center;gap:6px;background:transparent;border:0;border-top:1px solid var(--line);padding:11px 12px 6px;font-weight:800;cursor:pointer;color:var(--night)}
+.semester-modal{background:#fff;border-radius:26px;padding:28px;width:min(420px,calc(100vw - 32px));display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgba(8,3,34,.3)}
+.semester-modal h2{margin:0}
+.semester-modal p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.semester-modal label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700}
+.semester-modal input{padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;font:inherit}
+.semester-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+
+.semester-menu-item{padding:4px 6px 4px 12px}
+.semester-menu-pick{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:1;text-align:left;background:transparent;border:0;cursor:pointer;color:inherit;padding:6px 0;font:inherit}
+.semester-menu-pick span{display:flex;flex-direction:column}
+.semester-menu-edit{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(127,127,160,.16);color:inherit;cursor:pointer;flex:none}
+.semester-menu-edit:hover{background:rgba(127,127,160,.32)}
+
+.restore-file-button{position:relative;overflow:hidden;cursor:pointer;text-align:center}
+.restore-file-button input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+@media(max-width:640px){
+.settings-actions{display:flex;flex-direction:column;gap:14px}
+.settings-action-card{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:18px}
+.settings-action-card>div:nth-child(2){flex:1 1 calc(100% - 64px);min-width:0}
+.settings-action-card .settings-action-button,.settings-action-card select{flex:1 1 100%;width:100%;box-sizing:border-box}
+.semester-menu{right:-8px;min-width:min(260px,calc(100vw - 32px))}
+}
