@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { BookOpen, CalendarCheck, Clock3, FileText, GraduationCap, Search, StickyNote, ArrowRight, Printer, HelpCircle, Save, Plus, X, Pencil, Download } from "lucide-react";
-import { downloadAcademicReport, downloadTranscript, downloadTimetable } from "./pdfReports";
-import { downloadElementAsImage } from "./imageExports";
+const downloadAcademicReport = async (...args) => (await import("./pdfReports")).downloadAcademicReport(...args);
+const downloadTranscript = async (...args) => (await import("./pdfReports")).downloadTranscript(...args);
+const downloadTimetable = async (...args) => (await import("./pdfReports")).downloadTimetable(...args);
+const downloadElementAsImage = async (...args) => (await import("./imageExports")).downloadElementAsImage(...args);
 
 const dateKey = (date=new Date()) => [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
 const dateLabel = value => value ? new Date(value+"T12:00:00").toLocaleDateString("pt-BR",{day:"2-digit",month:"short"}) : "";

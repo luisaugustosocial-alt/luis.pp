@@ -5,7 +5,7 @@ import { BookOpen, Search, Plus, Upload, FileText, Presentation, Image as ImageI
 import "./styles.css";
 import PlannerDetails from "./PlannerDetails";
 import { AcademicHome, GlobalSearchResults, AcademicReport, AcademicTranscript, TimetablePage, UserGuide, NotificationCenter } from "./AcademicTools";
-import { downloadSubjectGrades } from "./pdfReports";
+const downloadSubjectGrades = async (...args) => (await import("./pdfReports")).downloadSubjectGrades(...args);
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
