@@ -59,7 +59,9 @@ export function downloadTranscript({ semester, subjects, subjectDetails }) {
     const detail = subjectDetails.find(x => x.name === name);
     const cols = detail?.grade_data?.columns || [];
     const entered = cols.filter(c => c.score !== "" && c.score != null && Number.isFinite(Number(c.score)));
-    const average = entered.reduce((sum,c) => sum + Number(c.score), 0) / 2;
+    const total = entered.reduce((sum,c) => sum + Number(c.score), 0);
+    const calculation = detail?.grade_data?.calculation || { method: "divisor", divisor: 2 };
+    const average = calculation.method === "sum" ? total : calculation.method === "divisor" ? total / Math.max(0.01, Number(calculation.divisor) || 2) : (entered.length ? total / entered.length : 0);
     if (y > 245) { doc.addPage(); y = 20; }
     doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...DARK); doc.text(name, 16, y); y += 6;
     if (detail?.teacher_name) { doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.setTextColor(...INK); doc.text("Professor(a): " + detail.teacher_name, 16, y); y += 5; }

@@ -114,13 +114,13 @@ export function TimetablePage({semester,timetable=[],subjectDetails=[],loaded,on
 }
 
 export function AcademicTranscript({semester,subjects,subjectDetails}) {
-  const rows=subjects.map(name=>{const detail=subjectDetails.find(x=>x.name===name);const cols=detail?.grade_data?.columns||[];const entered=cols.filter(c=>c.score!==""&&c.score!==null&&c.score!==undefined&&Number.isFinite(Number(c.score)));const total=entered.reduce((sum,c)=>sum+Number(c.score),0);const average=total/2;return {name,teacher:detail?.teacher_name||"",cols,entered,average,passed:entered.length>0&&average>=5};});
+  const rows=subjects.map(name=>{const detail=subjectDetails.find(x=>x.name===name);const cols=detail?.grade_data?.columns||[];const entered=cols.filter(c=>c.score!==""&&c.score!==null&&c.score!==undefined&&Number.isFinite(Number(c.score)));const total=entered.reduce((sum,c)=>sum+Number(c.score),0);const calculation=detail?.grade_data?.calculation||{method:"divisor",divisor:2};const average=calculation.method==="sum"?total:calculation.method==="divisor"?total/Math.max(.01,Number(calculation.divisor)||2):(entered.length?total/entered.length:0);return {name,teacher:detail?.teacher_name||"",cols,entered,average,passed:entered.length>0&&average>=5};});
   return <section className="academic-transcript print-transcript">
     <div className="report-toolbar"><div><span className="eyebrow">DOCUMENTO ACADÊMICO</span><h1>Boletim geral · {semester}</h1><p>Todas as matérias e notas registradas neste semestre.</p></div><button type="button" className="primary" onClick={()=>downloadTranscript({semester,subjects,subjectDetails})}><Download size={16}/> Gerar PDF do boletim geral</button></div>
     {rows.length===0?<p className="home-empty">Não há matérias cadastradas neste semestre.</p>:rows.map(row=><section className="transcript-subject report-section" key={row.name}><h2>{row.name}</h2>{row.teacher&&<p>Professor(a): {row.teacher}</p>}
       {row.cols.length===0?<p>Nenhuma avaliação cadastrada.</p>:<table className="transcript-table"><thead><tr><th>Avaliação</th><th>Tipo</th><th>Valor</th><th>Nota</th></tr></thead><tbody>{row.cols.map(col=><tr key={col.id}><td>{col.name}</td><td>{col.type}</td><td>{Number(col.maxScore||0).toLocaleString("pt-BR")}</td><td>{col.score===""||col.score==null?"—":Number(col.score).toLocaleString("pt-BR")}</td></tr>)}</tbody></table>}
       <p className="transcript-average"><b>Nota final:</b> {row.entered.length?row.average.toFixed(2).replace(".",","):"—"} · <b>Situação:</b> {row.entered.length?(row.passed?"Aprovado":"Abaixo da média"):"Aguardando notas"}</p>
     </section>)}
-    <p className="report-footnote">Gerado em {new Date().toLocaleString("pt-BR")}. Critério atual do Study Hall: soma das notas lançadas ÷ 2; média mínima 5,0.</p>
+    <p className="report-footnote">Gerado em {new Date().toLocaleString("pt-BR")}. Critério de cálculo configurado em cada matéria; média mínima 5,0.</p>
   </section>;
 }
