@@ -1322,3 +1322,7 @@ html,body{overscroll-behavior-y:auto}
 .discipline-heading .teacher-saved>span{display:flex!important;flex-direction:row!important;align-items:baseline;gap:10px;white-space:nowrap;min-width:0}
 .discipline-heading .teacher-saved small{white-space:nowrap;font-size:10px}
 .discipline-heading .teacher-saved strong{white-space:nowrap;overflow:visible;text-overflow:clip;font-size:clamp(14px,4.4vw,19px)}
+
+.discipline-heading .teacher-name-editor{grid-column:1/-1!important;width:100%!important;max-width:none!important;justify-self:stretch!important;box-sizing:border-box}
+.discipline-heading .teacher-saved,.discipline-heading .teacher-saved>span{width:100%!important;box-sizing:border-box}
+.discipline-heading .teacher-saved strong{flex:1;min-width:0}
