@@ -20,7 +20,7 @@
     <script>
       if ("serviceWorker" in navigator) {
         window.addEventListener("load", () => {
-          navigator.serviceWorker.register("/sw.js").catch((error) => {
+          navigator.serviceWorker.register("/sw.js").then((registration) => { registration.update(); let refreshed=false; navigator.serviceWorker.addEventListener("controllerchange", () => { if(!refreshed){refreshed=true; window.location.reload();} }); }).catch((error) => {
             console.error("Não foi possível registrar o aplicativo offline:", error);
           });
         });
