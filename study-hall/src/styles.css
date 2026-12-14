@@ -1516,3 +1516,9 @@ html,body{overscroll-behavior-y:auto}
 .discipline-heading .teacher-saved strong{font-size:clamp(15px,4.6vw,20px);white-space:nowrap;overflow:visible}
 
 .discipline-heading .teacher-saved strong{font-size:clamp(13px,4.2vw,20px)}
+/* Professor: nome completo em uma linha, em qualquer matéria/site */
+.discipline-heading .teacher-saved strong{font-size:min(20px,calc((100vw - 186px)/(var(--teacher-chars,16)*0.72)))!important;white-space:nowrap!important;overflow:visible!important}
+.discipline-heading .teacher-saved-long>span{flex-direction:column!important;align-items:flex-start!important;gap:4px!important}
+.discipline-heading .teacher-saved-long strong{font-size:min(20px,calc((100vw - 76px)/(var(--teacher-chars,24)*0.72)))!important}
+.subject-closed-teacher b{white-space:nowrap;font-size:min(16px,calc((100vw - 158px)/(var(--teacher-chars,16)*0.70)))}
+@media(min-width:900px){.discipline-heading .teacher-saved strong,.discipline-heading .teacher-saved-long strong{font-size:20px!important}.subject-closed-teacher b{font-size:16px}}
