@@ -1,4 +1,4 @@
-const CACHE_NAME = "luispp-pwa-v10";
+const CACHE_NAME = "luispp-pwa-v11";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/luispp-icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -19,11 +19,15 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then((response) => {
-      const copy = response.clone();
-      caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
-      return response;
-    }).catch(() => caches.match("/index.html")));
+    // Abre instantâneo do cache e atualiza em segundo plano (splash não espera a rede).
+    event.respondWith(caches.match("/index.html").then((cached) => {
+      const network = fetch(request).then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+        return response;
+      }).catch(() => cached);
+      return cached || network;
+    }));
     return;
   }
 
