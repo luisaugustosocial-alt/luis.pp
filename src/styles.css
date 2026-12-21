@@ -1338,3 +1338,18 @@ html,body{overscroll-behavior-y:auto}
 .discipline-heading .teacher-saved-long strong{font-size:min(20px,calc((100vw - 76px)/(var(--teacher-chars,24)*0.72)))!important}
 .subject-closed-teacher b{white-space:nowrap;font-size:min(16px,calc((100vw - 158px)/(var(--teacher-chars,16)*0.70)))}
 @media(min-width:900px){.discipline-heading .teacher-saved strong,.discipline-heading .teacher-saved-long strong{font-size:20px!important}.subject-closed-teacher b{font-size:16px}}
+
+/* Lembrete bonito em amarelo — padrão nos três sites */
+.notification-settings{background:linear-gradient(135deg,#fff9e3 0%,#fff0b8 100%)!important;border:1.5px solid #f0c94f!important;border-radius:22px!important;padding:18px!important;box-shadow:0 10px 26px rgba(217,164,32,.18),inset 0 1px 0 rgba(255,255,255,.9)!important;gap:14px!important}
+.notification-settings>b{font-size:15px!important;color:#6b4e00!important;letter-spacing:-.01em}
+.notification-toggle{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:16px!important;background:rgba(255,255,255,.78)!important;border:1px solid rgba(217,164,32,.38)!important;border-radius:16px!important;padding:13px 15px!important;color:#5c4300!important;font-size:14px!important;font-weight:700!important;cursor:pointer;box-shadow:inset 0 1px 0 #fff}
+.notification-toggle input{appearance:none!important;-webkit-appearance:none!important;order:2;flex:0 0 auto;width:52px!important;height:30px!important;min-height:30px!important;margin:0!important;border:0!important;border-radius:999px!important;background:#e8dcbc!important;position:relative!important;cursor:pointer;transition:background .25s ease;box-shadow:inset 0 2px 5px rgba(107,78,0,.22)!important;padding:0!important}
+.notification-toggle input::before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 7px rgba(107,78,0,.28);transition:transform .25s ease}
+.notification-toggle input:checked{background:linear-gradient(135deg,#ffc61a,#f59e0b)!important}
+.notification-toggle input:checked::before{transform:translateX(22px)}
+.notification-fields{gap:12px!important}
+.notification-fields label{color:#6b4e00!important}
+.notification-fields select,.notification-fields input[type="time"]{background:rgba(255,255,255,.88)!important;border-color:rgba(217,164,32,.45)!important}
+.notification-days label{background:rgba(255,255,255,.78)!important;border:1px solid rgba(217,164,32,.38)!important;border-radius:999px!important;padding:8px 11px!important;color:#5c4300!important}
+.notification-days input{accent-color:#f59e0b!important}
+@media(max-width:480px){.notification-settings{padding:15px!important;border-radius:19px!important}.notification-toggle{padding:12px 13px!important;font-size:13.5px!important}}
