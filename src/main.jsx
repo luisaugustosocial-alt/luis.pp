@@ -6,6 +6,7 @@ import "./styles.css";
 import PlannerDetails from "./PlannerDetails";
 import { AcademicHome, GlobalSearchResults, AcademicReport, AcademicTranscript, TimetablePage, UserGuide, NotificationCenter } from "./AcademicTools";
 const downloadSubjectGrades = async (...args) => (await import("./pdfReports")).downloadSubjectGrades(...args);
+const downloadCompleteTranscript = async (...args) => (await import("./pdfReports")).downloadCompleteTranscript(...args);
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -168,7 +169,7 @@ function App() {
     if (error) throw error;
     const rows = (data || []).filter(r => r.name && !r.name.startsWith("__"));
     const semestersData = semesters.map(semester => { const list = rows.filter(r => r.semester === semester); if (semester === "2026.1") starter.forEach(name => { if (!list.some(r => r.name === name)) list.push({ name, semester, grade_data: { columns: [] }, teacher_name: "" }); }); return { semester, subjects: list.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")) }; });
-    downloadCompleteTranscript({ semestersData });
+    await downloadCompleteTranscript({ semestersData });
     setNotice("Boletim completo gerado. Confira nos downloads do aparelho.");
     } catch (e) { setNotice(""); setError("Não consegui gerar o boletim completo: " + (e.message || "erro desconhecido")); }
   };

@@ -1,4 +1,4 @@
-const CACHE_NAME = "luispp-pwa-v13";
+const CACHE_NAME = "luispp-pwa-v14";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/luispp-icon.svg?v=2", "/icons/luispp-maskable.svg?v=2"];
 
 self.addEventListener("install", (event) => {
