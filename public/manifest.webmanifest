@@ -12,16 +12,22 @@
   "theme_color": "#1746B8",
   "icons": [
     {
-      "src": "/icons/luispp-icon.svg",
+      "src": "/icons/luispp-icon.svg?v=2",
       "sizes": "192x192",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/icons/luispp-icon.svg",
+      "src": "/icons/luispp-icon.svg?v=2",
       "sizes": "512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/luispp-maskable.svg?v=2",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ],
   "display_override": [
