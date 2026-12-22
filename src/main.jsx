@@ -15,8 +15,8 @@ const supabase = url && key ? createClient(url, key) : null;
 // Trava local contra tentativas repetidas de login: após 5 falhas,
 // espera crescente (30s, 60s, 120s... até 15 min). É só uma camada no
 // navegador; a trava de verdade fica no servidor (join_workspace/Supabase).
-function loginCooldownLeft(key){try{localStorage.removeItem(key);}catch{}return 0;} // TEMPORARIO 2026-12-22: trava local desativada a pedido do Luis; recolocar apos ele entrar
-function registerLoginFailure(key){return 0;} // TEMPORARIO: ver acima
+function loginCooldownLeft(key){try{const s=JSON.parse(localStorage.getItem(key)||"{}");return Math.max(0,Math.ceil(((s.until||0)-Date.now())/1000));}catch{return 0;}}
+function registerLoginFailure(key){try{const s=JSON.parse(localStorage.getItem(key)||"{}");const fails=(s.fails||0)+1;const wait=fails>=5?Math.min(900,30*2**(fails-5)):0;localStorage.setItem(key,JSON.stringify({fails,until:Date.now()+wait*1000}));return wait;}catch{return 0;}}
 function clearLoginFailures(key){try{localStorage.removeItem(key);}catch{}}
 
 const WORKSPACE_OWNER_ID = "ead61e7c-19bc-462d-8055-90fd9768de26";
