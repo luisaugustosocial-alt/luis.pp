@@ -162,11 +162,15 @@ function App() {
     return()=>{window.removeEventListener("beforeinstallprompt",onBeforeInstall);window.removeEventListener("appinstalled",onInstalled);};
   },[]);
   const downloadComplete = async () => {
+    setError(""); setNotice("Gerando o boletim completo…");
+    try {
     const { data, error } = await supabase.from("subjects").select("id,name,semester,grade_data,teacher_name").order("semester").order("name");
-    if (error) { setError("Não consegui gerar o boletim completo: " + error.message); return; }
-    const rows = (data || []).filter(r => !r.name.startsWith("__deleted__:"));
+    if (error) throw error;
+    const rows = (data || []).filter(r => r.name && !r.name.startsWith("__"));
     const semestersData = semesters.map(semester => { const list = rows.filter(r => r.semester === semester); if (semester === "2026.1") starter.forEach(name => { if (!list.some(r => r.name === name)) list.push({ name, semester, grade_data: { columns: [] }, teacher_name: "" }); }); return { semester, subjects: list.sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")) }; });
     downloadCompleteTranscript({ semestersData });
+    setNotice("Boletim completo gerado. Confira nos downloads do aparelho.");
+    } catch (e) { setNotice(""); setError("Não consegui gerar o boletim completo: " + (e.message || "erro desconhecido")); }
   };
   const installApp=async()=>{
     if(installPrompt){await installPrompt.prompt();const choice=await installPrompt.userChoice;if(choice?.outcome==="accepted")setNotice("Instalação do Luis.pp iniciada.");setInstallPrompt(null);return;}
@@ -991,6 +995,6 @@ useEffect(() => {
         <div className="semester-modal-actions"><button type="button" className="secondary" onClick={()=>setAddingSemester(false)}>Cancelar</button><button className="primary" type="submit"><Check size={15}/> Criar semestre</button></div>
       </form>
     </div>}
-    {subjectConfigModal}{notice&&<div className="toast-success" role="status" aria-live="polite"><span className="toast-success-dot"></span>{notice}</div>}{editModal}</div>;
+    {subjectConfigModal}{error&&<div className="toast-error" role="alert" onClick={()=>setError("")}>{error}</div>}{notice&&<div className="toast-success" role="status" aria-live="polite"><span className="toast-success-dot"></span>{notice}</div>}{editModal}</div>;
 }
 createRoot(document.getElementById("root")).render(<App/>);

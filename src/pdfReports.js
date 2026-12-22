@@ -24,6 +24,26 @@ function table(doc, head, body, opts = {}) {
     alternateRowStyles: { fillColor: [242, 246, 255] }, ...opts
   });
 }
+
+function savePdf(doc, filename) {
+  const blob = doc.output("blob");
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  // Fallback: se o download nao disparar (PWA/mobile), abre o PDF em nova aba.
+  setTimeout(() => {
+    if (document.visibilityState === "visible" && window.matchMedia("(display-mode: standalone)").matches) {
+      window.open(url, "_blank", "noopener");
+    }
+  }, 800);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 function finish(doc, filename) {
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i++) {
@@ -31,7 +51,7 @@ function finish(doc, filename) {
     doc.text("Luis.pp · Espaço acadêmico", 16, 287);
     doc.text("Página " + i + " de " + pages, 194, 287, { align: "right" });
   }
-  doc.save(filename);
+  savePdf(doc, filename);
 }
 export function downloadAcademicReport({ semester, subjects, subjectDetails = [], docs, plannerItems, notices }) {
   const pending = plannerItems.filter(x => !x.completed && !(x.notification_config || {}).__app_archived);
@@ -91,7 +111,7 @@ export function downloadTimetable({ semester, timetable, days }) {
   autoTable(doc,{startY:y+5,head:[["Matéria","Professor(a)","Sala / laboratório"]],body:subjects.map(x=>[x.name,x.teacher,x.room]),theme:"grid",margin:{left:16,right:16,bottom:18},styles:{font:"helvetica",fontSize:10,textColor:INK,cellPadding:3,lineColor:[205,215,232],lineWidth:.2},headStyles:{fillColor:BLUE,textColor:[255,255,255],fontStyle:"bold"}});
   const pages=doc.getNumberOfPages();
   for(let i=1;i<=pages;i++){doc.setPage(i);doc.setFont("helvetica","normal");doc.setFontSize(8);doc.setTextColor(80,88,102);doc.text("Luis.pp · Espaço acadêmico",16,doc.internal.pageSize.getHeight()-7);doc.text("Página "+i+" de "+pages,pageW-16,doc.internal.pageSize.getHeight()-7,{align:"right"});}
-  doc.save("meu-horario-luis-pp-"+semester+".pdf");
+  savePdf(doc,"meu-horario-luis-pp-"+semester+".pdf");
 }
 
 export function downloadSubjectGrades({ semester, subject, teacher, columns, finalGrade }) {
@@ -118,7 +138,9 @@ export function downloadCompleteTranscript({ semestersData }) {
     const body = subjects.length ? subjects.map(detail => {
       const cols = detail?.grade_data?.columns || [];
       const entered = cols.filter(c => c.score !== "" && c.score != null && Number.isFinite(Number(c.score)));
-      const average = entered.reduce((sum, c) => sum + Number(c.score), 0) / 2;
+      const total = entered.reduce((sum, c) => sum + Number(c.score), 0);
+      const calculation = detail?.grade_data?.calculation || { method: "divisor", divisor: 2 };
+      const average = calculation.method === "sum" ? total : calculation.method === "divisor" ? total / Math.max(0.01, Number(calculation.divisor) || 2) : (entered.length ? total / entered.length : 0);
       const grades = cols.length ? cols.map(c => c.name + ": " + (c.score === "" || c.score == null ? "—" : Number(c.score).toLocaleString("pt-BR"))).join(" · ") : "Sem avaliações cadastradas";
       return [detail.name, detail.teacher_name || "—", grades, entered.length ? fmt(average) : "—", entered.length ? (average >= 5 ? "Aprovado" : "Abaixo da média") : "Pendente"];
     }) : [["Nenhuma matéria cadastrada", "—", "—", "—", "Pendente"]];
