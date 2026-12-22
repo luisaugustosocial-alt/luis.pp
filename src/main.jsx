@@ -11,6 +11,14 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = url && key ? createClient(url, key) : null;
 
+
+// Trava local contra tentativas repetidas de login: após 5 falhas,
+// espera crescente (30s, 60s, 120s... até 15 min). É só uma camada no
+// navegador; a trava de verdade fica no servidor (join_workspace/Supabase).
+function loginCooldownLeft(key){try{const s=JSON.parse(localStorage.getItem(key)||"{}");return Math.max(0,Math.ceil(((s.until||0)-Date.now())/1000));}catch{return 0;}}
+function registerLoginFailure(key){try{const s=JSON.parse(localStorage.getItem(key)||"{}");const fails=(s.fails||0)+1;const wait=fails>=5?Math.min(900,30*2**(fails-5)):0;localStorage.setItem(key,JSON.stringify({fails,until:Date.now()+wait*1000}));return wait;}catch{return 0;}}
+function clearLoginFailures(key){try{localStorage.removeItem(key);}catch{}}
+
 const WORKSPACE_OWNER_ID = "ead61e7c-19bc-462d-8055-90fd9768de26";
 const starter = ["Fundamentos da Publicidade e Propaganda", "História Social dos Meios", "Filosofia e História das Ciências", "Oficina de Leitura e Produção Textual", "Informática Aplicada", "Ação Artística e Apreciação Estética"];
 const defaultTimetable = [];
@@ -264,16 +272,18 @@ useEffect(() => {
     let cancelled = false;
     (async () => {
       const pin=sessionStorage.getItem("luispp_pending_pin");
-      const { error } = await supabase.rpc("join_workspace", { p_pin: pin || null });
+      const { data: joined, error } = await supabase.rpc("join_workspace", { p_pin: pin || null });
       if (cancelled) return;
-      if (error) {
+      if (error || joined === false) {
         sessionStorage.removeItem("luispp_pending_pin");
         setWorkspaceReady(false);
-        setError("Não consegui validar o acesso ao espaço compartilhado: " + error.message);
+        if (pin) registerLoginFailure("luispp-login-guard");
+        setError("Código incorreto ou acesso temporariamente bloqueado. Confira e tente de novo em instantes.");
         await supabase.auth.signOut();
         return;
       }
       sessionStorage.removeItem("luispp_pending_pin");
+      clearLoginFailures("luispp-login-guard");
       setError("");
       setWorkspaceReady(true);
     })();
@@ -460,13 +470,15 @@ useEffect(() => {
   const login = async (e) => {
     e.preventDefault(); setError(""); setNotice("");
     if (!supabase) { setError("A conexão com o Supabase não está configurada."); return; }
+    const wait=loginCooldownLeft("luispp-login-guard");
+    if (wait>0) { setError("Muitas tentativas. Aguarde "+wait+" segundos e tente de novo."); return; }
     setBusy(true);
     try {
       sessionStorage.setItem("luispp_pending_pin",password);
       const { error } = await supabase.auth.signInAnonymously();
       if (error) { sessionStorage.removeItem("luispp_pending_pin"); throw error; }
       setNotice("Validando seu espaço…"); setPassword("");
-    } catch (e) { setError("Não foi possível abrir seu espaço. " + (e.message || "Confira se o acesso anônimo está habilitado no Supabase.")); }
+    } catch (e) { registerLoginFailure("luispp-login-guard"); setError("Não foi possível abrir seu espaço. Confira o código e tente de novo."); }
     finally { setBusy(false); }
   };
 

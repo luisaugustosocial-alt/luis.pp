@@ -43,7 +43,15 @@ function pickCurrentSemester(list, configs) {
 
 function App() {
   const [session, setSession] = useState(null);
-  const WORKSPACE_OWNER_ID = session?.user?.id;
+  
+// Trava local contra tentativas repetidas de login: após 5 falhas,
+// espera crescente (30s, 60s, 120s... até 15 min). É só uma camada no
+// navegador; a trava de verdade fica no servidor (join_workspace/Supabase).
+function loginCooldownLeft(key){try{const s=JSON.parse(localStorage.getItem(key)||"{}");return Math.max(0,Math.ceil(((s.until||0)-Date.now())/1000));}catch{return 0;}}
+function registerLoginFailure(key){try{const s=JSON.parse(localStorage.getItem(key)||"{}");const fails=(s.fails||0)+1;const wait=fails>=5?Math.min(900,30*2**(fails-5)):0;localStorage.setItem(key,JSON.stringify({fails,until:Date.now()+wait*1000}));return wait;}catch{return 0;}}
+function clearLoginFailures(key){try{localStorage.removeItem(key);}catch{}}
+
+const WORKSPACE_OWNER_ID = session?.user?.id;
   const [email, setEmail] = useState("");
   const [profileName, setProfileName] = useState("");
   const [profileCourse, setProfileCourse] = useState("");
@@ -53,7 +61,6 @@ function App() {
   const [course, setCourse] = useState("");
   const [courseSetupRequired, setCourseSetupRequired] = useState(false);
   const [courseSaving, setCourseSaving] = useState(false);
-  const [isRegistering, setIsRegistering] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [workspaceReady, setWorkspaceReady] = useState(false);
   const [subjectDetails,setSubjectDetails]=useState([]);
@@ -519,26 +526,20 @@ useEffect(() => {
     e.preventDefault(); setError(""); setNotice("");
     if (!supabase) { setError("A conexão com o Supabase não está configurada."); return; }
     if (!email.trim() || !password) { setError("Informe seu e-mail e sua senha."); return; }
+    const wait=loginCooldownLeft("studyhall-login-guard");
+    if (wait>0) { setError("Muitas tentativas. Aguarde "+wait+" segundos e tente de novo."); return; }
     setBusy(true);
     try {
-      if (isRegistering) {
-        const { data, error } = await supabase.auth.signUp({
-          email: email.trim(),
-          password
-        });
-        if (error) throw error;
-        if (data.session) setNotice("Conta criada! Preparando seu Estudo Hall…");
-        else setNotice("Cadastro iniciado. Confira seu e-mail para confirmar a conta e depois entre.");
-        setIsRegistering(false);
-        setPassword("");
-      } else {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-        if (error) throw error;
-        setNotice("Entrando no seu Estudo Hall…");
-        setPassword("");
-      }
+      // Cadastro público fechado no front: o Estudo Hall é pessoal.
+      // Novas contas só pelo painel do Supabase (Authentication > Users).
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) throw error;
+      clearLoginFailures("studyhall-login-guard");
+      setNotice("Entrando no seu Estudo Hall…");
+      setPassword("");
     } catch (e) {
-      setError(e.message || "Não foi possível concluir o acesso.");
+      registerLoginFailure("studyhall-login-guard");
+      setError("E-mail ou senha inválidos.");
     } finally { setBusy(false); }
   };
 
@@ -546,7 +547,7 @@ useEffect(() => {
     setError(""); setNotice("");
     if (!supabase) { setError("A conexão com o Supabase não está configurada."); return; }
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
-    if (error) setError("O acesso pelo Google depende da ativação do provedor Google no Supabase: " + error.message);
+    if (error) setError("Não foi possível entrar com o Google. Tente de novo.");
   };
 
   const addNotice = async (e) => {
@@ -988,18 +989,17 @@ useEffect(() => {
       <section className="login-card auth-form-card">
         <div className="auth-mobile-brand"><span className="auth-brand-icon"><BookOpen size={22}/></span><strong>Estudo Hall</strong></div>
         <div className="auth-form-heading">
-          <span className="auth-form-eyebrow">{isRegistering ? "É BOM TER VOCÊ AQUI" : "BEM-VINDO DE VOLTA"}</span>
-          <h2>{isRegistering ? "Crie sua conta" : "Acesse sua conta"}</h2>
-          <p>{isRegistering ? "Preencha seus dados para começar a organizar sua vida acadêmica." : "Entre para continuar de onde você parou."}</p>
+          <span className="auth-form-eyebrow">BEM-VINDO DE VOLTA</span>
+          <h2>Acesse sua conta</h2>
+          <p>Entre para continuar de onde você parou.</p>
         </div>
         <form onSubmit={login}>
           
           <label htmlFor="email">E-mail<input id="email" type="email" autoComplete="email" placeholder="seuemail@exemplo.com" value={email} onChange={e=>setEmail(e.target.value)} required/></label>
-          <label htmlFor="password">Senha<input id="password" type="password" autoComplete={isRegistering?"new-password":"current-password"} placeholder={isRegistering?"Crie uma senha segura":"Digite sua senha"} minLength={6} value={password} onChange={e=>setPassword(e.target.value)} required/></label>
-          <button className="primary full auth-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : isRegistering ? "Criar minha conta" : "Entrar na plataforma"}<ChevronRight size={18}/></button>
+          <label htmlFor="password">Senha<input id="password" type="password" autoComplete="current-password" placeholder="Digite sua senha" minLength={6} value={password} onChange={e=>setPassword(e.target.value)} required/></label>
+          <button className="primary full auth-submit" type="submit" disabled={busy}>{busy ? "Aguarde…" : "Entrar na plataforma"}<ChevronRight size={18}/></button>
           <div className="auth-divider"><span>ou continue com</span></div>
           <button className="secondary full auth-google" type="button" onClick={signInWithGoogle}><span className="google-g">G</span>Google</button>
-          <button className="auth-switch" type="button" onClick={()=>{setIsRegistering(v=>!v);setError("");setNotice("");}}>{isRegistering?"Já tem uma conta? Entrar":"Ainda não tem uma conta? Criar cadastro"}</button>
           {error&&<p className="error">{error}</p>}{notice&&<p className="success">{notice}</p>}
         </form>
         <small className="auth-privacy"><LockKeyhole size={13}/> Seus dados são privados e sincronizados com segurança.</small>

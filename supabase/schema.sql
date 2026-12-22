@@ -65,6 +65,14 @@ create policy "Members read own membership" on public.workspace_members
   for select to authenticated using (user_id = (select auth.uid()));
 
 -- Valida o PIN e registra o usuário anônimo como membro do espaço.
+-- Endurecimento 2026-12-22: trava global contra força bruta no PIN
+-- (4 a 8 dígitos). 10 falhas seguidas bloqueiam novas tentativas por
+-- 15 minutos. Retorna false em vez de raise exception no PIN errado:
+-- exceção faria rollback e o contador de falhas nunca gravaria.
+-- O front já trata false como falha (deploy do front ANTES deste SQL).
+alter table public.workspace_settings
+  add column if not exists failed_attempts integer not null default 0,
+  add column if not exists locked_until timestamptz;
 create or replace function public.join_workspace(p_pin text)
 returns boolean
 language plpgsql
@@ -73,15 +81,31 @@ set search_path = ''
 as $$
 declare
   ok boolean;
+  locked timestamptz;
 begin
   if auth.uid() is null then
     raise exception 'Sessão não autenticada';
   end if;
-  select extensions.crypt(p_pin, pin_hash) = pin_hash into ok
+  -- Já é membro: sessão restaurada continua válida sem redigitar o PIN.
+  if exists (select 1 from public.workspace_members where user_id = auth.uid()) then
+    return true;
+  end if;
+  select locked_until into locked from public.workspace_settings where id = true;
+  if locked is not null and locked > now() then
+    return false;
+  end if;
+  select extensions.crypt(coalesce(p_pin, ''), pin_hash) = pin_hash into ok
     from public.workspace_settings where id = true;
   if coalesce(ok, false) = false then
-    raise exception 'Senha incorreta';
+    update public.workspace_settings
+       set failed_attempts = failed_attempts + 1,
+           locked_until = case when failed_attempts + 1 >= 10
+                               then now() + interval '15 minutes' else locked_until end
+     where id = true;
+    return false;
   end if;
+  update public.workspace_settings
+     set failed_attempts = 0, locked_until = null where id = true;
   insert into public.workspace_members (user_id) values (auth.uid())
     on conflict (user_id) do nothing;
   return true;
