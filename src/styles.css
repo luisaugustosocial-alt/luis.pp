@@ -1,5 +1,10 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800;900&display=swap');
 
+/* Sem quadradão azul ao tocar/clicar (highlight do navegador mobile).
+   O foco por teclado continua visível via :focus-visible. */
+* { -webkit-tap-highlight-color: transparent; }
+button:focus:not(:focus-visible), a:focus:not(:focus-visible), [role="button"]:focus:not(:focus-visible) { outline: none; }
+
 :root{
   font-family:'Montserrat',sans-serif;
   color:#140B45;
