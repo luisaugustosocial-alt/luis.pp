@@ -1358,3 +1358,7 @@ html,body{overscroll-behavior-y:auto}
 .notification-days label{background:rgba(255,255,255,.78)!important;border:1px solid rgba(217,164,32,.38)!important;border-radius:999px!important;padding:8px 11px!important;color:#5c4300!important}
 .notification-days input{accent-color:#f59e0b!important}
 @media(max-width:480px){.notification-settings{padding:15px!important;border-radius:19px!important}.notification-toggle{padding:12px 13px!important;font-size:13.5px!important}}
+
+.transcript-download-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.transcript-download-actions button{min-height:44px}
+@media (max-width:640px){.transcript-download-actions{width:100%;flex-direction:column}.transcript-download-actions button{width:100%;justify-content:center}}

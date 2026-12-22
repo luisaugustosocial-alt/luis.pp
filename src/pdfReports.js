@@ -53,7 +53,7 @@ export function downloadAcademicReport({ semester, subjects, subjectDetails = []
   finish(doc, "relatorio-luis-pp-" + semester + ".pdf");
 }
 export function downloadTranscript({ semester, subjects, subjectDetails }) {
-  const doc = makeDoc("Boletim geral", "Semestre " + semester + " · Notas e situação acadêmica");
+  const doc = makeDoc("Boletim do semestre", "Luís Augusto · Semestre " + semester + " · Notas e situação acadêmica");
   let y = 43;
   subjects.forEach(name => {
     const detail = subjectDetails.find(x => x.name === name);
@@ -105,4 +105,25 @@ export function downloadSubjectGrades({ semester, subject, teacher, columns, fin
   doc.text("NOTA FINAL", 22, y + 8); doc.setFontSize(14); doc.text(Number(finalGrade).toFixed(2).replace(".", ","), 188, y + 12, { align: "right" });
   doc.setFont("helvetica", "normal"); doc.setFontSize(9); doc.text("Média mínima para aprovação: 5,0", 16, y + 27);
   finish(doc, "boletim-" + subject.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + semester + ".pdf");
+}
+
+export function downloadCompleteTranscript({ semestersData }) {
+  const doc = makeDoc("Boletim completo", "Luís Augusto · Todos os semestres · Notas registradas no Luis.pp");
+  let y = 43;
+  const fmt = v => Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  semestersData.forEach(({ semester, subjects }) => {
+    if (y > 255) { doc.addPage(); y = 20; }
+    doc.setFont("helvetica", "bold"); doc.setFontSize(12); doc.setTextColor(...DARK);
+    doc.text("Semestre " + semester, 16, y); y += 4;
+    const body = subjects.length ? subjects.map(detail => {
+      const cols = detail?.grade_data?.columns || [];
+      const entered = cols.filter(c => c.score !== "" && c.score != null && Number.isFinite(Number(c.score)));
+      const average = entered.reduce((sum, c) => sum + Number(c.score), 0) / 2;
+      const grades = cols.length ? cols.map(c => c.name + ": " + (c.score === "" || c.score == null ? "—" : Number(c.score).toLocaleString("pt-BR"))).join(" · ") : "Sem avaliações cadastradas";
+      return [detail.name, detail.teacher_name || "—", grades, entered.length ? fmt(average) : "—", entered.length ? (average >= 5 ? "Aprovado" : "Abaixo da média") : "Pendente"];
+    }) : [["Nenhuma matéria cadastrada", "—", "—", "—", "Pendente"]];
+    autoTable(doc, { startY: y, head: [["Matéria", "Professor(a)", "Avaliações e notas", "Nota final", "Situação"]], body, theme: "grid", margin: { left: 14, right: 14, bottom: 16 }, styles: { font: "helvetica", fontSize: 7.8, textColor: INK, cellPadding: 1.8, lineColor: [205,215,232], lineWidth: .2, overflow: "linebreak", valign: "middle" }, headStyles: { fillColor: BLUE, textColor: [255,255,255], fontStyle: "bold" }, alternateRowStyles: { fillColor: [242,246,255] }, columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: 32 }, 3: { cellWidth: 20, halign: "center" }, 4: { cellWidth: 26, halign: "center" } } });
+    y = doc.lastAutoTable.finalY + 9;
+  });
+  finish(doc, "boletim-completo-luis-pp.pdf");
 }
