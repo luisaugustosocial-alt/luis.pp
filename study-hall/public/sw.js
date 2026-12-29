@@ -1,4 +1,4 @@
-const CACHE_NAME = "estudohall-pwa-v12";
+const CACHE_NAME = "estudohall-pwa-v13";
 const APP_SHELL = ["/", "/index.html", "/manifest.webmanifest", "/icons/studyhall-icon.svg"];
 
 self.addEventListener("install", (event) => {
