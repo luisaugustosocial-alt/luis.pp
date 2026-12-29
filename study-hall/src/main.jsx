@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { BookOpen, Search, Plus, Upload, FileText, Presentation, Image as ImageIcon, Download, Trash2, LogOut, LockKeyhole, FolderOpen, Clock3, X, ExternalLink, Layers3, CalendarDays, Check, Pencil, GraduationCap, ChevronRight, ChevronLeft, CalendarCheck, ListTodo, Circle, CheckCircle2, StickyNote, Settings, Archive, Bell, BellOff, RefreshCw, Printer, HelpCircle } from "lucide-react";
 import "./styles.css";
 import GlassNav from "./GlassNav";
+import DeleteAccountCard from "./DeleteAccount";
 import PlannerDetails from "./PlannerDetails";
 import { AcademicHome, GlobalSearchResults, AcademicReport, AcademicTranscript, TimetablePage, UserGuide, NotificationCenter } from "./AcademicTools";
 const downloadSubjectGrades = async (...args) => (await import("./pdfReports")).downloadSubjectGrades(...args);
@@ -1048,6 +1049,7 @@ useEffect(() => {
     </section>
     <div className="settings-actions">
       <article className="settings-action-card"><div className="settings-action-icon"><LogOut size={22}/></div><div><b>Sair</b><p>Encerre a sessão neste dispositivo. Você entra de novo com sua conta.</p></div><button type="button" className="settings-action-button" onClick={async()=>{await supabase.auth.signOut();setActive("Todas");}}>Sair</button></article>
+      <DeleteAccountCard supabase={supabase} ownerId={session?.user?.id} sessionUserId={session?.user?.id} tables={["study_hall_documents","study_hall_academic_planner","study_hall_academic_notices","study_hall_academic_timetables","study_hall_subjects","study_hall_semesters","study_hall_profiles"]} documentsTable="study_hall_documents" bucket="study-hall-files" pushTable="study_hall_push_subscriptions" siteName="Study Hall"/>
       <article className="settings-action-card"><div className="settings-action-icon"><Download size={22}/></div><div><b>Backup completo</b><p>Exporte matérias, notas, frequência, mural, planejamento e os arquivos enviados.</p></div><button type="button" className="settings-action-button" onClick={exportBackup} disabled={backupBusy}>{backupBusy?"Processando…":"Exportar"}</button></article>
       <article className="settings-action-card"><div className="settings-action-icon"><RefreshCw size={22}/></div><div><b>Restaurar backup</b><p>Recupere os dados de um arquivo JSON exportado pelo Estudo Hall. A restauração mescla sem apagar os dados atuais.</p></div><label className="settings-action-button restore-file-button">Selecionar arquivo<input ref={backupInputRef} type="file" accept=".json,application/json" aria-label="Arquivo de backup para restaurar" onChange={restoreBackup}/></label></article>
       <article className="settings-action-card"><div className="settings-action-icon"><Printer size={22}/></div><div><b>Relatório acadêmico</b><p>Gere um resumo do semestre e salve como PDF pelo navegador.</p></div><button type="button" className="settings-action-button" onClick={()=>setActive("Relatório")}>Gerar</button></article>
