@@ -2,14 +2,17 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { Home, GraduationCap, CalendarCheck, Search } from "lucide-react";
 import "./glass-nav.css";
 
-// Barra inferior flutuante Liquid Glass "name pill": pílula de vidro com
-// ícone + nome de cada seção visíveis, lente ativa em pílula de vidro claro
-// e refração real nas bordas (SVG feDisplacementMap com mapa de
-// deslocamento gerado por canvas: só a faixa da borda dobra a luz, o centro
-// fica limpo). Fluidez: a lente é movida direto no DOM via
-// requestAnimationFrame + translate3d, sem re-render a cada movimento.
-// Onde backdrop-filter:url() não é suportado (Safari), cai para o blur
-// saturado — mesmo visual, sem a dobra de luz da borda.
+// Barra inferior flutuante Liquid Glass no estilo "Name Pill" (referência:
+// @_code_and_chill_, "Liquid glass navigation, 4 ways", item 04): vidro
+// escuro fumê translúcido e SOMENTE o item ativo mostra o nome, expandido
+// numa pílula interna larga com ícone + nome em amarelo; os inativos mostram
+// só o ícone e se comprimem nas laterais. Na troca, a pílula morfia com
+// movimento líquido/elástico (o anterior encolhe, o novo expande, o nome
+// aparece/some) via transição de flex-grow — sem corte seco. Refração real
+// nas bordas (SVG feDisplacementMap, mapa gerado por canvas: só a faixa da
+// borda dobra a luz). No arrasto, uma lente de vidro segue o dedo via
+// requestAnimationFrame + translate3d, sem re-render por movimento; onde
+// backdrop-filter:url() não é suportado (Safari), cai para o blur saturado.
 const ITEMS = [
   { page: "Início", label: "Visão geral", short: "Início", Icon: Home },
   { page: "Notas", label: "Matérias", short: "Matérias", Icon: GraduationCap },
@@ -17,11 +20,10 @@ const ITEMS = [
   { page: "Busca", label: "Buscar", short: "Buscar", Icon: Search },
   { page: "Configurações", label: "Configurações", short: "Perfil", avatar: true },
 ];
-const clampPos = (v) => Math.min(Math.max(v, 0), ITEMS.length - 1);
 
-// Mapa de deslocamento da pílula: cinza neutro no centro (sem distorção) e
-// vetor apontando para fora na faixa da borda, mais forte bem na extremidade
-// — é isso que "dobra" o fundo nas bordas como vidro de verdade.
+// Mapa de deslocamento: cinza neutro no centro (sem distorção) e vetor
+// apontando para fora na faixa da borda, mais forte bem na extremidade —
+// é isso que "dobra" o fundo nas bordas como vidro de verdade.
 function makeDisplacementMap(w, h, band) {
   const canvas = document.createElement("canvas");
   canvas.width = w;
@@ -67,8 +69,8 @@ function makeDisplacementMap(w, h, band) {
 
 export default function GlassNav({ active, subjects = [], onNavigate }) {
   const navRef = useRef(null);
-  const indicatorRef = useRef(null);
   const lensRef = useRef(null);
+  const itemRefs = useRef([]);
   const glassMapRef = useRef(null);
   const lensMapRef = useRef(null);
   const dragRef = useRef(null);
@@ -82,28 +84,25 @@ export default function GlassNav({ active, subjects = [], onNavigate }) {
   const activeIndex = ITEMS.findIndex(
     (item) => item.page === active || (item.page === "Notas" && subjects.includes(active))
   );
+  // Quem está expandido na pílula: durante o arrasto, o item sob o dedo —
+  // a pílula morfia ao vivo seguindo a lente; fora dele, a página ativa.
+  const shownIndex = dragIndex >= 0 ? dragIndex : activeIndex;
 
-  // Gera os mapas no tamanho real da barra/lente e liga a refração só onde
-  // o navegador suporta backdrop-filter com url() (Chrome/Android sim).
+  // Gera o mapa da barra no tamanho real e liga a refração só onde o
+  // navegador suporta backdrop-filter com url() (Chrome/Android sim).
   useEffect(() => {
     if (!window.CSS || !CSS.supports("backdrop-filter", "url(#x)")) return;
     if (window.matchMedia("(prefers-reduced-transparency: reduce)").matches) return;
     let timer = 0;
     const apply = () => {
       const nav = navRef.current;
-      const lens = lensRef.current;
       const gm = glassMapRef.current;
-      const lm = lensMapRef.current;
-      if (!nav || !lens || !gm || !lm) return;
+      if (!nav || !gm) return;
       const nr = nav.getBoundingClientRect();
-      const lr = lens.getBoundingClientRect();
-      if (nr.width < 10 || lr.width < 10) return;
+      if (nr.width < 10) return;
       gm.setAttribute("href", makeDisplacementMap(Math.round(nr.width), Math.round(nr.height), 17));
       gm.setAttribute("width", nr.width);
       gm.setAttribute("height", nr.height);
-      lm.setAttribute("href", makeDisplacementMap(Math.round(lr.width), Math.round(lr.height), 13));
-      lm.setAttribute("width", lr.width);
-      lm.setAttribute("height", lr.height);
       setRefract(true);
     };
     apply();
@@ -124,38 +123,48 @@ export default function GlassNav({ active, subjects = [], onNavigate }) {
     onNavigate(page);
     window.scrollTo({ top: 0, behavior: "auto" });
   };
-  const itemWidth = () => {
-    const el = navRef.current;
-    if (!el) return 1;
-    const pad = parseFloat(getComputedStyle(el).paddingLeft) || 7;
-    return (el.clientWidth - pad * 2) / ITEMS.length;
+  // Item cujo centro está mais perto do dedo (a geometria muda enquanto a
+  // pílula morfia, por isso mede os botões de verdade a cada frame).
+  const nearestIndex = (clientX) => {
+    let best = 0;
+    let bestDist = Infinity;
+    itemRefs.current.forEach((el, i) => {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const dist = Math.abs(clientX - (r.left + r.width / 2));
+      if (dist < bestDist) { bestDist = dist; best = i; }
+    });
+    return best;
   };
-  const posFromX = (clientX) => {
-    const el = navRef.current;
-    const r = el.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(el).paddingLeft) || 7;
-    return clampPos((clientX - r.left - pad) / itemWidth() - 0.5);
-  };
-  // Aplica a posição da lente direto no DOM, 1x por frame.
+  // Pinta a lente direto no DOM, 1x por frame: segue o dedo e estica com a
+  // velocidade, como o vidro líquido do iOS.
   const paint = () => {
     rafRef.current = 0;
     const d = dragRef.current;
-    const ind = indicatorRef.current;
-    if (!d || !ind) return;
-    ind.style.transform = `translate3d(${d.pos * 100}%,0,0)`;
-    if (lensRef.current) {
-      lensRef.current.style.transform = `scaleX(${d.stretch}) scaleY(${2 - d.stretch > 0.94 ? 0.96 : 2 - d.stretch})`;
-    }
-    const rounded = Math.round(d.pos);
-    setDragIndex((prev) => (prev === rounded ? prev : rounded));
+    const nav = navRef.current;
+    const lens = lensRef.current;
+    if (!d || !nav || !lens) return;
+    const nr = nav.getBoundingClientRect();
+    const pad = parseFloat(getComputedStyle(nav).paddingLeft) || 6;
+    const maxX = nr.width - pad * 2 - d.lensW;
+    const x = Math.min(Math.max(d.clientX - nr.left - pad - d.lensW / 2, 0), Math.max(maxX, 0));
+    lens.style.transform =
+      `translate3d(${x}px,0,0) scaleX(${d.stretch}) scaleY(${Math.max(2 - d.stretch, 0.94)})`;
+    const idx = nearestIndex(d.clientX);
+    setDragIndex((prev) => (prev === idx ? prev : idx));
   };
   const schedulePaint = () => {
     if (!rafRef.current) rafRef.current = requestAnimationFrame(paint);
   };
   const onPointerDown = (e) => {
+    const nav = navRef.current;
+    if (nav) {
+      const r = nav.getBoundingClientRect();
+      nav.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`);
+    }
     dragRef.current = {
-      id: e.pointerId, startX: e.clientX, startPos: posFromX(e.clientX),
-      pos: posFromX(e.clientX), stretch: 1, moved: false,
+      id: e.pointerId, startX: e.clientX, clientX: e.clientX,
+      stretch: 1, moved: false, lensW: 110,
       lastX: e.clientX, lastT: performance.now(),
     };
   };
@@ -164,36 +173,47 @@ export default function GlassNav({ active, subjects = [], onNavigate }) {
     if (!d || e.pointerId !== d.id) return;
     const dx = e.clientX - d.startX;
     if (!d.moved && Math.abs(dx) < 6) return;
+    const nav = navRef.current;
     if (!d.moved) {
       d.moved = true;
-      try { navRef.current.setPointerCapture(e.pointerId); } catch {}
-      navRef.current.classList.add("is-dragging");
-      if (indicatorRef.current) indicatorRef.current.classList.remove("is-hidden");
+      try { nav.setPointerCapture(e.pointerId); } catch {}
+      // A lente nasce do tamanho da pílula expandida atual.
+      const activeEl = itemRefs.current[Math.max(shownIndex, 0)];
+      if (activeEl) d.lensW = Math.round(activeEl.getBoundingClientRect().width);
+      const lens = lensRef.current;
+      if (lens) {
+        lens.style.width = `${d.lensW}px`;
+        // Mapa de refração da lente no tamanho dela (canvas pequeno, barato).
+        const lm = lensMapRef.current;
+        if (lm && refract) {
+          const lr = lens.getBoundingClientRect();
+          lm.setAttribute("href", makeDisplacementMap(Math.round(d.lensW), Math.round(lr.height) || 56, 13));
+          lm.setAttribute("width", d.lensW);
+          lm.setAttribute("height", Math.round(lr.height) || 56);
+        }
+      }
+      nav.classList.add("is-dragging");
     }
     const now = performance.now();
     const vel = Math.abs(e.clientX - d.lastX) / Math.max(now - d.lastT, 1);
     d.lastX = e.clientX; d.lastT = now;
-    d.pos = clampPos(d.startPos + dx / itemWidth());
+    d.clientX = e.clientX;
     d.stretch = Math.min(1 + vel * 0.22, 1.28);
+    const r = nav.getBoundingClientRect();
+    nav.style.setProperty("--mx", `${((e.clientX - r.left) / r.width) * 100}%`);
     schedulePaint();
   };
   const endDrag = (e) => {
     const d = dragRef.current;
     dragRef.current = null;
     if (rafRef.current) { cancelAnimationFrame(rafRef.current); rafRef.current = 0; }
-    setDragIndex(-1);
-    if (!d || !d.moved) return;
+    const nav = navRef.current;
+    if (nav) nav.classList.remove("is-dragging");
+    if (!d || !d.moved) { setDragIndex(-1); return; }
     suppressClickRef.current = true;
     setTimeout(() => { suppressClickRef.current = false; }, 350);
-    const target = Math.round(clampPos(d.pos));
-    const nav = navRef.current;
-    const ind = indicatorRef.current;
-    if (lensRef.current) lensRef.current.style.transform = "";
-    // Solta o modo arrasto e deixa a transição (spring) assentar a lente.
-    requestAnimationFrame(() => {
-      if (nav) nav.classList.remove("is-dragging");
-      if (ind) ind.style.transform = `translate3d(${target * 100}%,0,0)`;
-    });
+    const target = nearestIndex(d.clientX);
+    setDragIndex(-1);
     go(ITEMS[target].page);
   };
   return (
@@ -224,24 +244,18 @@ export default function GlassNav({ active, subjects = [], onNavigate }) {
         onPointerCancel={endDrag}
       >
         <span className="glass-nav-specular" aria-hidden="true" />
-        <span
-          ref={indicatorRef}
-          className={"glass-nav-indicator" + (activeIndex < 0 ? " is-hidden" : "")}
-          style={{ transform: `translate3d(${Math.max(activeIndex, 0) * 100}%,0,0)` }}
-          aria-hidden="true"
-        >
-          <span ref={lensRef} className="glass-nav-lens" />
-        </span>
+        <span ref={lensRef} className="glass-nav-lens" aria-hidden="true" />
         {ITEMS.map((item, index) => {
-          const isActive = dragIndex >= 0 ? index === dragIndex : index === activeIndex;
+          const isActive = index === shownIndex;
           const Icon = item.Icon;
           return (
             <button
               key={item.page}
+              ref={(el) => { itemRefs.current[index] = el; }}
               type="button"
               className={"glass-nav-item" + (isActive ? " is-active" : "")}
               aria-label={item.label}
-              aria-current={isActive ? "page" : undefined}
+              aria-current={index === activeIndex ? "page" : undefined}
               title={item.label}
               onClick={() => { if (!suppressClickRef.current) go(item.page); }}
             >
@@ -249,8 +263,8 @@ export default function GlassNav({ active, subjects = [], onNavigate }) {
                 <span className="glass-nav-avatar" aria-hidden="true">L</span>
               ) : (
                 <Icon
-                  size={24}
-                  strokeWidth={isActive ? 2.5 : 1.9}
+                  size={23}
+                  strokeWidth={isActive ? 2.4 : 1.9}
                   fill={isActive ? "currentColor" : "none"}
                   aria-hidden="true"
                 />

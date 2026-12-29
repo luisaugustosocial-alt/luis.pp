@@ -1,128 +1,154 @@
-/* Barra inferior flutuante Liquid Glass — somente luis.pp.
-   Imitação web do original da Apple (iOS): vidro translúcido adaptativo,
-   refração nas bordas, specular highlight reativo, lente ativa com spring.
-   Especificidade maior que o reset "* { backdrop-filter:none !important }"
-   de telas <=900px. */
+/* Barra inferior flutuante Liquid Glass "Name Pill" — luis.pp.
+   Vidro escuro fumê translúcido; só o item ativo mostra o nome, expandido
+   numa pílula interna larga com ícone + nome em amarelo; inativos só com
+   ícone, comprimidos nas laterais. A morfia líquido/elástica vem da
+   transição de flex-grow + largura do nome. Especificidade maior que o
+   reset "* { backdrop-filter:none !important }" de telas <=900px. */
 .glass-nav{
   --mx:50%;--my:0%;
   position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(14px + env(safe-area-inset-bottom));
-  z-index:60;width:min(560px,calc(100vw - 20px));height:76px;
-  display:flex;align-items:center;padding:7px;
-  border-radius:999px;color:#0b1e3f;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;
+  z-index:60;width:min(480px,calc(100vw - 20px));height:68px;
+  display:flex;align-items:center;padding:6px;
+  border-radius:999px;color:#f2f2f5;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;
   background:
-    radial-gradient(120% 180% at var(--mx) var(--my),rgba(255,255,255,.26),rgba(255,255,255,0) 55%),
-    linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,255,255,.10));
-  -webkit-backdrop-filter:blur(16px) saturate(210%) brightness(1.10) !important;
-  backdrop-filter:blur(16px) saturate(210%) brightness(1.10) !important;
-  border:1px solid rgba(255,255,255,.72);
+    linear-gradient(115deg,rgba(255,255,255,.20),rgba(255,255,255,0) 42%),
+    radial-gradient(120% 180% at var(--mx) var(--my),rgba(255,255,255,.14),rgba(255,255,255,0) 55%),
+    linear-gradient(180deg,rgba(24,24,28,.72),rgba(8,8,11,.80));
+  -webkit-backdrop-filter:blur(18px) saturate(165%) brightness(.94) !important;
+  backdrop-filter:blur(18px) saturate(165%) brightness(.94) !important;
+  border:1px solid rgba(255,255,255,.30);
   box-shadow:
-    0 18px 44px rgba(11,30,63,.20),0 4px 14px rgba(11,30,63,.14),
-    inset 0 1.5px 0 rgba(255,255,255,.95),
-    inset 0 -1px 0 rgba(255,255,255,.38),
-    inset 1.5px 0 0 rgba(255,255,255,.55),
-    inset -1.5px 0 0 rgba(255,255,255,.55),
-    inset 0 0 22px rgba(255,255,255,.20);
+    0 18px 44px rgba(0,0,0,.42),0 4px 14px rgba(0,0,0,.34),
+    inset 0 1.5px 0 rgba(255,255,255,.55),
+    inset 0 -1px 0 rgba(255,255,255,.16),
+    inset 1.5px 0 0 rgba(255,255,255,.28),
+    inset -1.5px 0 0 rgba(255,255,255,.28),
+    inset 0 0 22px rgba(255,255,255,.07);
 }
-/* Brilho especular que segue o toque, como a luz no vidro do iOS. */
+/* Brilho especular diagonal + luz que segue o toque, como no vidro do iOS. */
 .glass-nav-specular{
   position:absolute;inset:0;border-radius:999px;pointer-events:none;z-index:0;
-  background:radial-gradient(38% 90% at var(--mx) var(--my),rgba(255,255,255,.55),rgba(255,255,255,0) 70%);
-  opacity:.75;
-}
-/* Lente ativa: desliza com spring (overshoot leve) e estica no caminho. */
-.glass-nav-indicator{
-  position:absolute;top:7px;bottom:7px;left:7px;z-index:0;
-  width:calc((100% - 14px)/5);border-radius:999px;pointer-events:none;
-  transition:transform .48s cubic-bezier(.32,1.25,.36,1),opacity .25s ease;
-  will-change:transform;
-}
-.glass-nav-indicator.is-hidden{opacity:0}
-.glass-nav-lens{
-  position:absolute;inset:0;border-radius:999px;will-change:transform;
   background:
-    radial-gradient(90% 130% at 50% 0%,rgba(255,255,255,.58),rgba(255,255,255,.12) 60%),
-    linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.10));
-  -webkit-backdrop-filter:blur(6px) saturate(190%) brightness(1.12) !important;
-  backdrop-filter:blur(6px) saturate(190%) brightness(1.12) !important;
-  border:1px solid rgba(255,255,255,.85);
+    linear-gradient(115deg,rgba(255,255,255,.16),rgba(255,255,255,0) 38%),
+    radial-gradient(38% 90% at var(--mx) var(--my),rgba(255,255,255,.34),rgba(255,255,255,0) 70%);
+  opacity:.8;
+}
+/* Lente do arrasto: vidro claro com tinta amarelada que segue o dedo.
+   Só aparece arrastando; fora disso a pílula ativa é o ::before do botão. */
+.glass-nav-lens{
+  position:absolute;top:6px;bottom:6px;left:6px;width:110px;z-index:0;
+  border-radius:999px;pointer-events:none;opacity:0;will-change:transform,opacity;
+  background:
+    radial-gradient(90% 130% at 50% 0%,rgba(255,255,255,.34),rgba(255,255,255,.06) 60%),
+    linear-gradient(180deg,rgba(255,214,10,.22),rgba(255,180,0,.10));
+  -webkit-backdrop-filter:blur(6px) saturate(180%) brightness(1.10) !important;
+  backdrop-filter:blur(6px) saturate(180%) brightness(1.10) !important;
+  border:1px solid rgba(255,232,160,.55);
   box-shadow:
-    inset 0 1.5px 0 rgba(255,255,255,1),
-    inset 0 -8px 14px rgba(255,255,255,.28),
-    inset 1px 0 0 rgba(255,255,255,.65),
-    inset -1px 0 0 rgba(255,255,255,.65),
-    0 8px 20px rgba(11,30,63,.20);
+    inset 0 1.5px 0 rgba(255,255,255,.85),
+    inset 0 -8px 14px rgba(255,214,10,.16),
+    inset 1px 0 0 rgba(255,255,255,.40),
+    inset -1px 0 0 rgba(255,255,255,.40),
+    0 8px 20px rgba(0,0,0,.38);
+  transition:opacity .22s ease;
 }
+.glass-nav.is-dragging .glass-nav-lens{opacity:1;transition:opacity .12s ease}
 .glass-nav-item{
-  position:relative;z-index:1;flex:1 1 0;min-width:0;height:62px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;border-radius:999px;
-  background:transparent;color:rgba(11,30,63,.78);cursor:pointer;
+  position:relative;z-index:1;flex:1 1 0;min-width:0;height:56px;
+  display:flex;flex-direction:row;align-items:center;justify-content:center;
+  padding:0 4px;border:0;border-radius:999px;
+  background:transparent;color:rgba(238,238,244,.74);cursor:pointer;
   -webkit-tap-highlight-color:transparent;touch-action:none;
-  transition:color .25s ease,transform .18s ease;
+  transition:flex-grow .58s cubic-bezier(.30,1.28,.35,1),color .30s ease,transform .18s ease;
 }
+/* Pílula interna do item ativo: vidro mais claro, tinta amarelada/oliva. */
+.glass-nav-item::before{
+  content:"";position:absolute;inset:0;border-radius:999px;z-index:-1;opacity:0;
+  background:
+    radial-gradient(90% 130% at 50% 0%,rgba(255,255,255,.22),rgba(255,255,255,.04) 60%),
+    linear-gradient(180deg,rgba(255,214,10,.24),rgba(196,160,20,.13));
+  border:1px solid rgba(255,232,160,.50);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.80),
+    inset 0 -8px 14px rgba(255,214,10,.15),
+    inset 1px 0 0 rgba(255,255,255,.36),
+    inset -1px 0 0 rgba(255,255,255,.36),
+    0 6px 16px rgba(0,0,0,.34);
+  transition:opacity .34s ease;
+}
+.glass-nav-item.is-active{flex-grow:2.35;color:#ffd60a}
+.glass-nav-item.is-active::before{opacity:1}
+.glass-nav.is-dragging .glass-nav-item.is-active::before{opacity:.35}
 .glass-nav-item svg{
-  filter:drop-shadow(0 0 3px rgba(255,255,255,.85)) drop-shadow(0 1px 2px rgba(11,30,63,.28));
-  transition:transform .38s cubic-bezier(.34,1.4,.4,1);
+  flex:none;
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.45));
+  transition:transform .42s cubic-bezier(.34,1.45,.4,1);
 }
-.glass-nav-label{font-size:10px;font-weight:600;letter-spacing:.01em;line-height:1;white-space:nowrap;text-shadow:0 0 4px rgba(255,255,255,.95),0 1px 2px rgba(255,255,255,.8)}
-.glass-nav-item.is-active{color:#06142e}
-.glass-nav-item.is-active .glass-nav-label{font-weight:800}
-.glass-nav-item.is-active svg{transform:scale(1.09)}
-.glass-nav-item:active{transform:scale(.92)}
-.glass-nav-item:focus-visible{outline:2px solid rgba(11,30,63,.75);outline-offset:-2px}
+.glass-nav-item.is-active svg{transform:scale(1.06)}
+/* Nome só no ativo: nasce encolhido e expande com a pílula, sem corte seco. */
+.glass-nav-label{
+  max-width:0;margin-left:0;overflow:hidden;opacity:0;white-space:nowrap;
+  font-size:13.5px;font-weight:700;letter-spacing:.01em;line-height:1.15;
+  transform:translateX(-5px) scale(.92);transform-origin:left center;
+  text-shadow:0 1px 4px rgba(0,0,0,.45);
+  transition:max-width .55s cubic-bezier(.30,1.22,.35,1),margin-left .55s cubic-bezier(.30,1.22,.35,1),
+    opacity .28s ease,transform .48s cubic-bezier(.34,1.35,.4,1);
+}
+.glass-nav-item.is-active .glass-nav-label{
+  max-width:96px;margin-left:7px;opacity:1;transform:none;
+  transition-delay:0s,0s,.08s,.04s;
+}
+.glass-nav-item:active{transform:scale(.94)}
+.glass-nav-item:focus-visible{outline:2px solid rgba(255,214,10,.85);outline-offset:-2px}
 .glass-nav-avatar{
-  width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
+  flex:none;width:26px;height:26px;display:grid;place-items:center;border-radius:50%;
   background:linear-gradient(145deg,#5B2BFF,#FF2E93);color:#fff;
   font:800 13px var(--font,'Montserrat',sans-serif);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.30);
-  transition:transform .38s cubic-bezier(.34,1.4,.4,1),box-shadow .25s ease;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 6px rgba(0,0,0,.45);
+  transition:transform .42s cubic-bezier(.34,1.45,.4,1),box-shadow .30s ease;
 }
 .glass-nav-item.is-active .glass-nav-avatar{
-  transform:scale(1.09);
-  box-shadow:0 0 0 2px rgba(255,255,255,.98),0 4px 12px rgba(11,30,63,.30),inset 0 1px 0 rgba(255,255,255,.45);
+  transform:scale(1.06);
+  box-shadow:0 0 0 2px rgba(255,214,10,.95),0 4px 12px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.45);
 }
 .glass-nav-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Conteúdo nunca escondido atrás da barra flutuante. */
-.content{padding-bottom:calc(122px + env(safe-area-inset-bottom))!important}
+.content{padding-bottom:calc(114px + env(safe-area-inset-bottom))!important}
 
 @media(min-width:701px){.glass-nav{left:calc(50% + 130px)}}
 @media(max-width:700px){
   .sidebar{display:none!important}
   .content{margin-left:0!important}
-  .glass-nav{height:74px;bottom:calc(12px + env(safe-area-inset-bottom))}
-  .glass-nav-item{height:60px}
+  .glass-nav{height:66px;bottom:calc(12px + env(safe-area-inset-bottom))}
+  .glass-nav-item{height:54px}
 }
 @media(max-width:360px){
-  .glass-nav{width:calc(100vw - 14px);padding:6px;height:72px}
-  .glass-nav-label{font-size:9px}
-  .glass-nav-item{height:60px}
-  .glass-nav-indicator{left:6px;top:6px;bottom:6px;width:calc((100% - 12px)/5)}
-  .glass-nav-item svg{width:23px;height:23px}
+  .glass-nav{width:calc(100vw - 14px);padding:5px;height:64px}
+  .glass-nav-item{height:54px}
+  .glass-nav-item svg{width:22px;height:22px}
+  .glass-nav-label{font-size:13px}
+  .glass-nav-lens{left:5px;top:5px;bottom:5px}
 }
 @media(prefers-reduced-motion:reduce){
-  .glass-nav-indicator,.glass-nav-item,.glass-nav-item svg,.glass-nav-avatar{transition:none!important}
-  .glass-nav-lens{animation:none!important}
+  .glass-nav-item,.glass-nav-item::before,.glass-nav-label,.glass-nav-item svg,.glass-nav-avatar,.glass-nav-lens{transition:none!important}
 }
 @media(prefers-reduced-transparency:reduce){
-  .glass-nav{background:rgba(244,247,252,.97);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .glass-nav{background:rgba(16,16,19,.97);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   .glass-nav-specular{display:none}
+  .glass-nav-lens{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 }
-
-/* Arrastando a lente: sem transição (segue o dedo), vidro estica com a velocidade. */
-.glass-nav.is-dragging .glass-nav-indicator{transition:none}
-.glass-nav.is-dragging .glass-nav-lens{transition:none}
-.glass-nav.is-dragging .glass-nav-item{transition:color .15s ease}
 
 /* Refração de borda (liquid glass de fato): o SVG dobra o fundo só na
-   faixa da extremidade da pílula e da lente. Blur cai para 3px porque a
-   refração já dá o efeito de vidro; centro continua transparente. */
+   faixa da extremidade da pílula e da lente. Blur cai porque a refração
+   já dá o efeito de vidro; o fumê escuro continua por cima. */
 .glass-nav.is-refract{
-  -webkit-backdrop-filter:blur(14px) saturate(200%) brightness(1.08) !important;
-  backdrop-filter:var(--gn-filter) blur(3px) saturate(190%) brightness(1.06) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(170%) brightness(.95) !important;
+  backdrop-filter:var(--gn-filter) blur(2px) saturate(175%) brightness(.96) !important;
 }
 .glass-nav.is-refract .glass-nav-lens{
-  backdrop-filter:var(--gn-lens-filter) blur(2px) saturate(190%) brightness(1.10) !important;
+  backdrop-filter:var(--gn-lens-filter) blur(2px) saturate(185%) brightness(1.08) !important;
 }
 @media(prefers-reduced-transparency:reduce){
   .glass-nav.is-refract,.glass-nav.is-refract .glass-nav-lens{backdrop-filter:none!important}
