@@ -10,7 +10,7 @@
   bottom:calc(14px + env(safe-area-inset-bottom));
   z-index:60;width:min(560px,calc(100vw - 24px));height:72px;
   display:flex;align-items:center;padding:8px;
-  border-radius:999px;color:#fff;isolation:isolate;
+  border-radius:999px;color:#fff;isolation:isolate;touch-action:pan-y;user-select:none;-webkit-user-select:none;
   background:
     radial-gradient(120% 180% at var(--mx) var(--my),rgba(255,255,255,.20),rgba(255,255,255,0) 55%),
     linear-gradient(180deg,rgba(40,40,52,.68),rgba(14,14,22,.80));
@@ -113,3 +113,8 @@
   .glass-nav{background:rgba(18,18,24,.96);-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
   .glass-nav-specular{display:none}
 }
+
+/* Arrastando a lente: sem transição (segue o dedo), vidro estica com a velocidade. */
+.glass-nav.is-dragging .glass-nav-indicator{transition:none}
+.glass-nav.is-dragging .glass-nav-lens{animation:none;transform:scaleX(var(--stretch,1)) scaleY(.96)}
+.glass-nav.is-dragging .glass-nav-item{transition:color .15s ease}
