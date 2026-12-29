@@ -3,19 +3,18 @@
    refração nas bordas, specular highlight reativo, lente ativa com spring.
    Especificidade maior que o reset "* { backdrop-filter:none !important }"
    de telas <=900px. */
-.glass-nav-svg{position:absolute;width:0;height:0;overflow:hidden}
 .glass-nav{
   --mx:50%;--my:0%;
   position:fixed;left:50%;transform:translateX(-50%);
   bottom:calc(14px + env(safe-area-inset-bottom));
   z-index:60;width:min(560px,calc(100vw - 24px));height:72px;
   display:flex;align-items:center;padding:8px;
-  border-radius:999px;color:#fff;isolation:isolate;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  border-radius:999px;color:#fff;isolation:isolate;touch-action:none;user-select:none;-webkit-user-select:none;
   background:
     radial-gradient(120% 180% at var(--mx) var(--my),rgba(255,255,255,.20),rgba(255,255,255,0) 55%),
     linear-gradient(180deg,rgba(40,40,52,.68),rgba(14,14,22,.80));
-  -webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.06) !important;
-  backdrop-filter:blur(18px) saturate(190%) brightness(1.06) !important;
+  -webkit-backdrop-filter:blur(12px) saturate(165%) brightness(1.05) !important;
+  backdrop-filter:blur(12px) saturate(165%) brightness(1.05) !important;
   border:1px solid rgba(255,255,255,.30);
   box-shadow:
     0 24px 54px rgba(8,4,36,.42),0 6px 18px rgba(8,4,36,.30),
@@ -24,29 +23,22 @@
     inset 1.5px 0 0 rgba(255,255,255,.16),
     inset -1.5px 0 0 rgba(255,255,255,.16);
 }
-/* Refração de borda do vidro onde o navegador aceita filtro SVG no backdrop
-   (Chrome/Edge). Safari/Firefox caem no blur+saturação acima, sem quebrar. */
-@supports (backdrop-filter:url(#studyhall-liquid-glass)){
-  .glass-nav{
-    backdrop-filter:url(#studyhall-liquid-glass) blur(10px) saturate(190%) brightness(1.06) !important;
-  }
-}
 /* Brilho especular que segue o toque, como a luz no vidro do iOS. */
 .glass-nav-specular{
   position:absolute;inset:0;border-radius:999px;pointer-events:none;z-index:0;
   background:radial-gradient(38% 90% at var(--mx) var(--my),rgba(255,255,255,.34),rgba(255,255,255,0) 70%);
-  mix-blend-mode:screen;opacity:.85;
+  opacity:.5;
 }
 /* Lente ativa: desliza com spring (overshoot leve) e estica no caminho. */
 .glass-nav-indicator{
   position:absolute;top:8px;bottom:8px;left:8px;z-index:0;
   width:calc((100% - 16px)/5);border-radius:999px;pointer-events:none;
-  transition:transform .55s cubic-bezier(.34,1.32,.38,1),opacity .25s ease;
+  transition:transform .48s cubic-bezier(.32,1.25,.36,1),opacity .25s ease;
   will-change:transform;
 }
 .glass-nav-indicator.is-hidden{opacity:0}
 .glass-nav-lens{
-  position:absolute;inset:0;border-radius:999px;
+  position:absolute;inset:0;border-radius:999px;will-change:transform;
   background:
     radial-gradient(90% 130% at 50% 0%,rgba(255,255,255,.26),rgba(255,255,255,.06) 60%),
     rgba(255,255,255,.10);
@@ -55,18 +47,12 @@
     inset 0 1.5px 0 rgba(255,255,255,.55),
     inset 0 -6px 12px rgba(255,255,255,.10),
     0 6px 16px rgba(8,4,36,.28);
-  animation:glass-lens-stretch .55s cubic-bezier(.34,1.32,.38,1);
-}
-@keyframes glass-lens-stretch{
-  0%{transform:scaleX(.86) scaleY(1.04)}
-  45%{transform:scaleX(1.14) scaleY(.95)}
-  100%{transform:scaleX(1) scaleY(1)}
 }
 .glass-nav-item{
   position:relative;z-index:1;flex:1 1 0;min-width:0;height:56px;
   display:grid;place-items:center;border:0;border-radius:999px;
   background:transparent;color:rgba(255,255,255,.88);cursor:pointer;
-  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;touch-action:none;
   transition:color .25s ease,transform .18s ease;
 }
 .glass-nav-item svg{
@@ -116,5 +102,5 @@
 
 /* Arrastando a lente: sem transição (segue o dedo), vidro estica com a velocidade. */
 .glass-nav.is-dragging .glass-nav-indicator{transition:none}
-.glass-nav.is-dragging .glass-nav-lens{animation:none;transform:scaleX(var(--stretch,1)) scaleY(.96)}
+.glass-nav.is-dragging .glass-nav-lens{transition:none}
 .glass-nav.is-dragging .glass-nav-item{transition:color .15s ease}
